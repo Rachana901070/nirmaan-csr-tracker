@@ -1,31 +1,48 @@
+// Role picker (D5): anyone can enter as any seeded person. Stated openly as demo-only.
+import { db } from "@/lib/db";
+import { getCurrentUser } from "@/lib/access";
+import { RolePicker } from "@/components/role-picker";
 
-import { Button } from "@/components/ui/button";
+export const dynamic = "force-dynamic";
 
-// Task 1 placeholder home page.
-// Task 4 replaces this with the role picker.
-export default function Home() {
+export default async function Home() {
+  const [users, current] = await Promise.all([
+    db.user.findMany({
+      orderBy: { name: "asc" },
+      select: { id: true, name: true, role: true, managedProjects: { select: { name: true }, orderBy: { name: "asc" } } },
+    }),
+    getCurrentUser(),
+  ]);
+
+  const pickerUsers = users.map((u) => ({
+    id: u.id,
+    name: u.name,
+    role: u.role,
+    detail:
+      u.role === "OPERATIONS_MANAGER"
+        ? u.managedProjects.map((p) => p.name).join(" · ") || "No projects assigned"
+        : u.role === "PARTNERSHIPS"
+          ? "Projects, donors and donor updates"
+          : "Read-only view of all projects",
+  }));
+
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-6 p-6">
+    <main className="mx-auto w-full max-w-md flex-1 space-y-6 p-6">
       <div className="space-y-2">
-        <p className="text-sm font-medium text-muted-foreground">
-          Nirmaan CSR Tracker
-        </p>
-        <h1 className="text-2xl font-semibold tracking-tight">
-          Project progress, from the field to the donor
-        </h1>
+        <p className="text-sm font-medium text-muted-foreground">Nirmaan CSR Tracker</p>
+        <h1 className="text-2xl font-semibold tracking-tight">Who are you today?</h1>
         <p className="text-sm text-muted-foreground">
-          Setup check: if you can read this on your phone and the button below looks styled,
-          Next.js, Tailwind CSS and shadcn/ui are working.
+          Demo build with fictional data. Pick a person to see the app as their role. Real sign-in replaces this
+          screen after the hackathon.
         </p>
       </div>
-
-      <Button size="lg" className="w-full">
-        Continue
-      </Button>
-
+      {pickerUsers.length === 0 ? (
+        <p className="text-sm">No people found. Run <code>npm run db:seed</code> first.</p>
+      ) : (
+        <RolePicker users={pickerUsers} currentUserId={current?.id} />
+      )}
       <p className="text-xs text-muted-foreground">
-        Demo build with fictional data. Build{" "}
-        {process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "local"}
+        Build {process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "local"}
       </p>
     </main>
   );
