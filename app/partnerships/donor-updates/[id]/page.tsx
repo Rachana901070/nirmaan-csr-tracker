@@ -7,6 +7,8 @@ import { formatDate, formatDateTime } from "@/lib/freshness";
 import { STATUS_LABELS } from "@/lib/validation/common";
 import { newerUpdatesSince } from "@/lib/donor-update/workflow";
 import { config } from "@/lib/config";
+import { getMilestoneStatuses } from "@/lib/status";
+import { FreshnessFlags } from "@/components/freshness-flags";
 import { AppHeader } from "@/components/app-header";
 import { DonorUpdateBody } from "@/components/donor-update/donor-update-body";
 import { ReviewPanel } from "@/components/donor-update/review-panel";
@@ -51,14 +53,19 @@ export default async function DonorUpdatePage({ params }: PageProps<"/partnershi
   });
   if (!du) notFound();
 
-  const [newer, auditRows] = await Promise.all([
+  const [newer, auditRows, rows] = await Promise.all([
     du.status === "SENT" ? Promise.resolve(0) : newerUpdatesSince(du),
     db.auditLog.findMany({
       where: { entityType: "DonorUpdate", entityId: du.id },
       orderBy: { createdAt: "asc" },
       select: { id: true, action: true, createdAt: true, actor: { select: { name: true } } },
     }),
+    // T16: today's freshness of this donor's milestones, so outdated facts aren't approved unknowingly.
+    du.status === "SENT" ? Promise.resolve([]) : getMilestoneStatuses({ donorId: du.donorId }),
   ]);
+  const freshnessByUpdate = new Map(rows.flatMap((r) => (r.latest ? [[r.latest.id, r.freshness] as const] : [])));
+  // Stale, or never updated and already past its due date. A future milestone with no update yet is normal.
+  const outdated = rows.filter((r) => r.freshness.isStale || (!r.latest && r.freshness.isOverdue));
   const sources = du.sources
     .map((s) => s.progressUpdate)
     .sort((a, b) => a.milestone.project.name.localeCompare(b.milestone.project.name) || a.milestone.title.localeCompare(b.milestone.title));
@@ -100,6 +107,23 @@ export default async function DonorUpdatePage({ params }: PageProps<"/partnershi
           </p>
         </div>
 
+        {outdated.length > 0 && (
+          <section role="note" aria-labelledby="outdated" className="rounded-xl border border-orange-300 bg-orange-50 p-3 text-sm text-orange-950">
+            <h2 id="outdated" className="font-medium">
+              {outdated.length} milestone{outdated.length === 1 ? " has" : "s have"} no recent update. Check with the Operations
+              Manager before approving.
+            </h2>
+            <ul className="mt-1 list-disc space-y-0.5 pl-5 text-xs">
+              {outdated.map((r) => (
+                <li key={r.milestone.id}>
+                  {r.milestone.title} ({r.project.name}, {r.project.operationsManagerName}):{" "}
+                  {r.latest ? `last updated ${formatDateTime(r.latest.recordedAt)}, ${r.freshness.daysSinceUpdate} days ago` : "no update recorded yet"}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
           <article className="h-fit rounded-xl border bg-white p-4" aria-label="Preview">
             <p className="mb-3 text-xs font-medium uppercase tracking-wide text-muted-foreground">Preview</p>
@@ -136,6 +160,7 @@ export default async function DonorUpdatePage({ params }: PageProps<"/partnershi
                   <p className="text-xs text-muted-foreground">
                     {STATUS_LABELS[s.status]} · {formatDateTime(s.recordedAt)} · {s.recordedBy.name}
                   </p>
+                  {freshnessByUpdate.get(s.id) && <FreshnessFlags freshness={freshnessByUpdate.get(s.id)!} className="mt-1" />}
                 </li>
               ))}
             </ul>

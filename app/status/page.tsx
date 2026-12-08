@@ -10,6 +10,8 @@ import { STATUS_LABELS } from "@/lib/validation/common";
 import { AppHeader } from "@/components/app-header";
 import { StatusBadge } from "@/components/status-badge";
 import { StatusFilters } from "@/components/status/status-filters";
+import { FreshnessFlags } from "@/components/freshness-flags";
+import { config } from "@/lib/config";
 
 export const dynamic = "force-dynamic";
 
@@ -111,12 +113,13 @@ function SummaryBar({ summary }: { summary: ReturnType<typeof summarise> }) {
     { label: STATUS_LABELS.DELAYED, value: summary.DELAYED, cls: "text-red-800" },
     { label: STATUS_LABELS.AT_RISK, value: summary.AT_RISK, cls: "text-amber-900" },
     { label: "Overdue", value: summary.overdue, cls: "text-red-800" },
+    { label: `No update in ${config.staleDays}+ days`, value: summary.stale, cls: "text-orange-800" },
     { label: STATUS_LABELS.ON_TRACK, value: summary.ON_TRACK, cls: "text-emerald-800" },
     { label: STATUS_LABELS.COMPLETED, value: summary.COMPLETED, cls: "text-sky-800" },
     { label: "No update yet", value: summary.NO_UPDATE, cls: "text-slate-700" },
   ];
   return (
-    <dl className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+    <dl className="grid grid-cols-4 gap-2 sm:grid-cols-7">
       {items.map((i) => (
         <div key={i.label} className="rounded-lg border bg-white p-2 text-center">
           <dt className="text-[11px] leading-tight text-muted-foreground">{i.label}</dt>
@@ -131,11 +134,12 @@ function MilestoneRow({ row, now }: { row: MilestoneStatusRow; now: Date }) {
   const { milestone, latest, freshness } = row;
   const completed = latest?.status === "COMPLETED";
   return (
-    <li className="space-y-1 px-4 py-3">
+    <li className={`space-y-1 px-4 py-3 ${freshness.isOverdue ? "border-l-4 border-l-red-600" : freshness.isStale ? "border-l-4 border-l-orange-400" : ""}`}>
       <div className="flex items-start justify-between gap-3">
         <p className="min-w-0 font-medium break-words">{milestone.title}</p>
         <StatusBadge status={latest?.status ?? null} />
       </div>
+      <FreshnessFlags freshness={freshness} />
       <p className={`text-xs ${freshness.isOverdue ? "font-medium text-red-700" : "text-slate-600"}`}>
         Planned {formatDate(milestone.plannedDueDate)}
         {!completed && ` · ${formatDue(freshness)}`}

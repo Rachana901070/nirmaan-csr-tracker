@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { MilestoneStatusRow } from "@/lib/status";
 import { formatDateTime, formatDue, formatRelative } from "@/lib/freshness";
 import { StatusBadge } from "@/components/status-badge";
+import { FreshnessFlags } from "@/components/freshness-flags";
 
 export function MilestoneCard({ row, now }: { row: MilestoneStatusRow; now: Date }) {
   const { milestone, project, latest, freshness } = row;
@@ -11,7 +12,7 @@ export function MilestoneCard({ row, now }: { row: MilestoneStatusRow; now: Date
   return (
     <Link
       href={`/ops/milestones/${milestone.id}`}
-      className="block rounded-xl border bg-white p-4 shadow-xs transition active:scale-[0.99] active:bg-slate-50"
+      className={`block rounded-xl border bg-white p-4 ${freshness.isOverdue ? "border-l-4 border-l-red-600" : freshness.isStale ? "border-l-4 border-l-orange-400" : ""} shadow-xs transition active:scale-[0.99] active:bg-slate-50`}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
@@ -20,6 +21,8 @@ export function MilestoneCard({ row, now }: { row: MilestoneStatusRow; now: Date
         </div>
         <StatusBadge status={latest?.status ?? null} />
       </div>
+
+      <FreshnessFlags freshness={freshness} className="mt-2" />
 
       {!completed && (
         <p

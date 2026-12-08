@@ -100,8 +100,15 @@ export async function getMilestoneStatuses(
 }
 
 /** Ops home order (Frontend plan: "due and overdue at the top"): overdue, then due soonest; completed last. */
+/** Ops home "Needs attention": overdue, stale (T16) or due soon. Completed milestones never need attention. */
+export function needsAttention(r: MilestoneStatusRow): boolean {
+  return r.latest?.status !== "COMPLETED" && (r.freshness.isOverdue || r.freshness.isStale || r.freshness.isDueSoon);
+}
+
 export function sortForOpsHome(rows: MilestoneStatusRow[]): MilestoneStatusRow[] {
-  const rank = (r: MilestoneStatusRow) => (r.latest?.status === "COMPLETED" ? 2 : r.freshness.isOverdue ? 0 : 1);
+  // Overdue first, then due soon, then stale, then the rest; by due date within each; completed last.
+  const rank = (r: MilestoneStatusRow) =>
+    r.latest?.status === "COMPLETED" ? 4 : r.freshness.isOverdue ? 0 : r.freshness.isDueSoon ? 1 : r.freshness.isStale ? 2 : 3;
   return [...rows].sort(
     (a, b) => rank(a) - rank(b) || a.freshness.dueInDays - b.freshness.dueInDays || a.milestone.sortOrder - b.milestone.sortOrder,
   );

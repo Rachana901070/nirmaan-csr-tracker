@@ -57,6 +57,7 @@ export function buildFactSheet(input: {
     } else {
       parts.push(`Latest status: ${STATUS_LABELS[r.latest.status]}${r.freshness.isOverdue ? " (past its planned due date)" : ""}.`);
       parts.push(`Recorded on ${formatDate(r.latest.recordedAt)}.`);
+      if (r.freshness.isStale) parts.push(`No newer update since then (${r.freshness.daysSinceUpdate} days).`);
       parts.push(`Staff note: ${quote(r.latest.note)}.`);
       if (r.latest.activitiesDone) parts.push(`Activities done: ${quote(r.latest.activitiesDone)}.`);
       if (r.latest.expectedCompletionDate) parts.push(`Now expected by ${formatDate(r.latest.expectedCompletionDate)}.`);

@@ -1,7 +1,7 @@
 // Ops home (plan T7, workflow W1): an Operations Manager's own milestones, phone-first.
 // Overdue and due-soon milestones come first, completed ones are folded away at the bottom.
 import { requirePageUser } from "@/lib/access";
-import { getMilestoneStatuses, sortForOpsHome } from "@/lib/status";
+import { getMilestoneStatuses, needsAttention, sortForOpsHome } from "@/lib/status";
 import { AppHeader } from "@/components/app-header";
 import { MilestoneCard } from "@/components/ops/milestone-card";
 import { StatusBadge } from "@/components/status-badge";
@@ -17,8 +17,8 @@ export default async function OpsHome({ searchParams }: PageProps<"/ops">) {
   const rows = sortForOpsHome(await getMilestoneStatuses({ operationsManagerId: user.id }, now));
 
   const open = rows.filter((r) => r.latest?.status !== "COMPLETED");
-  const attention = open.filter((r) => r.freshness.isOverdue || r.freshness.isDueSoon);
-  const later = open.filter((r) => !r.freshness.isOverdue && !r.freshness.isDueSoon);
+  const attention = open.filter(needsAttention);
+  const later = open.filter((r) => !needsAttention(r));
   const completed = rows.filter((r) => r.latest?.status === "COMPLETED");
   const projectCount = new Set(rows.map((r) => r.project.id)).size;
   const myProjects = await db.project.findMany({

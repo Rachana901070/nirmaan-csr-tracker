@@ -5,7 +5,7 @@ loadEnv({ path: ".env.local", quiet: true });
 loadEnv({ quiet: true });
 
 import { formatDate, formatDateTime, formatDue, getFreshness, localDateKey } from "../lib/freshness";
-import { getMilestoneStatuses, sortForOpsHome, summarise } from "../lib/status";
+import { getMilestoneStatuses, needsAttention, sortForOpsHome, summarise } from "../lib/status";
 import { db } from "../lib/db";
 
 let failed = 0;
@@ -86,6 +86,19 @@ async function main() {
   expect("Ops home order puts open, soonest-due first and completed last",
     opsOrder[0].milestone.title === "Toilet blocks built in 5 schools" && opsOrder.at(-1)?.latest?.status === "COMPLETED",
     opsOrder.map((r) => r.milestone.title).slice(0, 3).join(" | "));
+
+  // ---- T16: stale and overdue flags drive the Ops home order and "Needs attention"
+  const all = await getMilestoneStatuses({});
+  const staleRows = all.filter((r) => r.freshness.isStale);
+  expect("seed has at least one stale milestone", staleRows.length > 0, `${staleRows.length} stale`);
+  expect("every stale milestone needs attention", staleRows.every(needsAttention));
+  expect("no completed milestone needs attention", all.filter((r) => r.latest?.status === "COMPLETED").every((r) => !needsAttention(r)));
+  const quiet = all.find((r) => r.latest && r.latest.status !== "COMPLETED" && !r.freshness.isStale && !r.freshness.isOverdue && !r.freshness.isDueSoon);
+  expect("a fresh, not-due-soon milestone does not need attention", !quiet || !needsAttention(quiet));
+  const order = sortForOpsHome(all).map((r) =>
+    r.latest?.status === "COMPLETED" ? 4 : r.freshness.isOverdue ? 0 : r.freshness.isDueSoon ? 1 : r.freshness.isStale ? 2 : 3,
+  );
+  expect("Ops order: overdue, due soon, stale, the rest, completed last", order.every((v, i) => i === 0 || order[i - 1] <= v), order.join(""));
 
   console.log("\nSample rows:");
   for (const r of rows.slice(4, 8)) {
