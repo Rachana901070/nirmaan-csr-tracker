@@ -2,7 +2,7 @@ import { config } from "@/lib/config";
 // Update screen for one milestone (plan T8). Only the project's assigned Operations Manager gets here.
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AccessError, requireMilestoneWriter, requirePageUser } from "@/lib/access";
+import { AccessError, ConflictError, requireMilestoneWriter, requirePageUser } from "@/lib/access";
 import { getMilestoneStatuses } from "@/lib/status";
 import { db } from "@/lib/db";
 import { formatDate, formatDateTime, formatDue } from "@/lib/freshness";
@@ -21,7 +21,7 @@ export default async function MilestoneUpdatePage({ params }: PageProps<"/ops/mi
   try {
     ({ projectId } = await requireMilestoneWriter(user, id));
   } catch (error) {
-    if (error instanceof AccessError) notFound();
+    if (error instanceof AccessError || error instanceof ConflictError) notFound(); // ConflictError: archived project (R1)
     throw error;
   }
 

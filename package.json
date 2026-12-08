@@ -18,7 +18,9 @@
     "check:ai": "tsx scripts/check-ai.ts",
     "check:alerts": "tsx scripts/check-alerts.ts",
     "check:ai2": "tsx scripts/check-ai2.ts",
-    "check:history": "tsx scripts/check-history.ts"
+    "check:history": "tsx scripts/check-history.ts",
+    "check:import": "tsx scripts/check-import.ts",
+    "check:removal": "tsx scripts/check-removal.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

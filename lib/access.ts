@@ -34,13 +34,15 @@ export async function requireUser(...roles: Role[]): Promise<CurrentUser> {
 }
 
 /** Only the project's assigned Operations Manager may write its milestones and progress (Step 4). */
-export async function requireProjectWriter(user: CurrentUser, projectId: string): Promise<void> {
+export async function requireProjectWriter(user: CurrentUser, projectId: string, opts: { allowArchived?: boolean } = {}): Promise<void> {
   if (user.role !== "OPERATIONS_MANAGER") throw new AccessError(403, "Only Operations Managers can do this.");
-  const project = await db.project.findUnique({ where: { id: projectId }, select: { operationsManagerId: true } });
+  const project = await db.project.findUnique({ where: { id: projectId }, select: { operationsManagerId: true, state: true } });
   if (!project) throw new AccessError(404, "Project not found.");
   if (project.operationsManagerId !== user.id) {
     throw new AccessError(403, "You are not the Operations Manager assigned to this project.");
   }
+  // R1: an archived project is read-only until Partnerships restores it.
+  if (project.state === "ARCHIVED" && !opts.allowArchived) throw new ConflictError("This project is archived. Ask Partnerships to restore it before making changes.");
 }
 
 /** Same check, starting from a milestone (used by the save-update API in Task 8). */

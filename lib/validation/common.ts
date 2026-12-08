@@ -47,3 +47,10 @@ export const idSchema = z.string({ error: "Missing ID." }).min(1, { error: "Miss
 export function toDbDate(value: string): Date {
   return new Date(`${value}T00:00:00.000Z`);
 }
+
+export const PROJECT_STATE_LABELS: Record<ProjectState, string> = {
+  ACTIVE: "Active",
+  ON_HOLD: "On hold",
+  COMPLETED: "Completed",
+  ARCHIVED: "Archived",
+};

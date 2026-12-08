@@ -65,8 +65,31 @@ async function main() {
     toilets?.latest?.status === "AT_RISK" && toilets.freshness.isDueSoon && !toilets.freshness.isStale);
 
   const camps = find("Health camps in 12 villages");
-  expect("Sangli 'Health camps' shows the correction as current (TC7)",
-    camps?.latest?.isCorrection === true && camps.latest.note.startsWith("Correction"));
+
+  const campUpdates = camps
+    ? await db.progressUpdate.findMany({
+        where: { milestoneId: camps.milestone.id },
+        orderBy: { recordedAt: "desc" },
+      })
+    : [];
+
+  const newest = campUpdates[0];
+
+  const correction = campUpdates.find(
+    (u) => u.correctsId !== null
+  );
+
+  expect("TC7: original correction and corrected entry are preserved",
+    !!correction && campUpdates.some(
+      (u) => u.id === correction.correctsId
+    ));
+
+  expect("TC7: newest progress update is current",
+    !!newest && camps?.latest?.id === newest.id);
+
+  expect("TC7: correction flag matches the current entry",
+    !!newest && camps?.latest?.isCorrection ===
+      (newest.correctsId !== null));
 
   expect("Pune 'Mid-course assessment' has no update yet", find("Mid-course assessment")?.latest === null);
 

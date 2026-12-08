@@ -11,3 +11,10 @@ export const projectDonorSchema = z.object({
 });
 
 export type ProjectDonorInput = z.infer<typeof projectDonorSchema>;
+
+// PATCH /api/projects/:id/donors/:donorId: change the reporting rhythm of an existing link.
+export const projectDonorUpdateSchema = z.object({
+  reportingFrequency: reportingFrequencySchema,
+  nextUpdateDue: z.preprocess((v) => (v === "" ? null : v), z.iso.date({ error: "Enter a valid date." }).nullable()).optional(),
+});
+export type ProjectDonorUpdateInput = z.infer<typeof projectDonorUpdateSchema>;

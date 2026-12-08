@@ -1,3 +1,4 @@
+import { ConfirmAction } from "@/components/removal/confirm-action";
 // Donor update review (T10 draft view + T11 review): text, actions, sources and audit trail.
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -143,6 +144,24 @@ export default async function DonorUpdatePage({ params }: PageProps<"/partnershi
               defaultRecipient={du.sentTo ?? du.donor.contactEmail}
               aiEnabled={config.ai.enabled}
             />
+            {(du.status === "DRAFT" || du.status === "REVIEWED") && (
+              <div className="mt-3">
+                <ConfirmAction
+                  label="Discard this draft"
+                  question={`Discard "${du.title}"?`}
+                  consequences={[
+                    "It hasn't been approved or sent, so no donor record is lost.",
+                    "The progress updates it was built from are not affected.",
+                    "This can't be undone. A copy of the text is kept in the audit log.",
+                  ]}
+                  confirmLabel="Discard draft"
+                  url={`/api/donor-updates/${du.id}`}
+                  method="DELETE"
+                  doneHref="/partnerships?done=draft-discarded"
+                />
+              </div>
+            )}
+
           </div>
         </div>
 

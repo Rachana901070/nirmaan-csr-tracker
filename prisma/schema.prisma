@@ -22,6 +22,7 @@ enum ProjectState {
   ACTIVE
   ON_HOLD
   COMPLETED
+  ARCHIVED // R1: hidden everywhere, read-only, can be restored
 }
 
 enum MilestoneStatus {

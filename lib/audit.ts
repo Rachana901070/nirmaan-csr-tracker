@@ -4,7 +4,7 @@ import type { Prisma } from "@/generated/prisma/client";
 
 type AuditEntry = {
   actorId: string;
-  entityType: "Project" | "ProjectDonor" | "Milestone" | "DonorUpdate";
+  entityType: "Project" | "ProjectDonor" | "Milestone" | "DonorUpdate" | "Donor";
   entityId: string;
   action: string;
   before?: Prisma.InputJsonValue;

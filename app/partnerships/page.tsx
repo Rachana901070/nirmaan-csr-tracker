@@ -1,3 +1,4 @@
+import { DoneNotice } from "@/components/removal/notice";
 // Donor updates home for Partnerships (T10): start a new draft, and see every donor update so far.
 import Link from "next/link";
 import { db } from "@/lib/db";
@@ -16,8 +17,9 @@ const STATUS_STYLE: Record<DonorUpdateStatus, string> = {
   SENT: "bg-sky-50 text-sky-800",
 };
 
-export default async function PartnershipsHome() {
+export default async function PartnershipsHome({ searchParams }: PageProps<"/partnerships">) {
   const user = await requirePageUser("PARTNERSHIPS");
+  const { done } = await searchParams;
   const [donors, updates] = await Promise.all([
     db.donor.findMany({
       orderBy: { name: "asc" },
@@ -62,6 +64,7 @@ export default async function PartnershipsHome() {
       <AppHeader user={user} active="/partnerships" />
       <main className="mx-auto w-full max-w-5xl space-y-6 px-4 py-5">
         <h1 className="text-xl font-semibold">Donor updates</h1>
+        <DoneNotice done={done} />
 
         <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
           <NewDonorUpdateForm donors={donorOptions} today={localDateKey(now)} />

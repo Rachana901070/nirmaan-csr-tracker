@@ -22,7 +22,7 @@ export default async function OpsHome({ searchParams }: PageProps<"/ops">) {
   const completed = rows.filter((r) => r.latest?.status === "COMPLETED");
   const projectCount = new Set(rows.map((r) => r.project.id)).size;
   const myProjects = await db.project.findMany({
-    where: { operationsManagerId: user.id },
+    where: { operationsManagerId: user.id, state: { not: "ARCHIVED" } }, // R1: archived projects are hidden
     orderBy: { name: "asc" },
     select: { id: true, name: true, _count: { select: { milestones: true } } },
   });
@@ -104,6 +104,9 @@ export default async function OpsHome({ searchParams }: PageProps<"/ops">) {
                 </li>
               ))}
             </ul>
+            <Link href="/import" className="inline-block text-sm font-medium underline underline-offset-4">
+              Import milestones from CSV ›
+            </Link>
           </section>
         )}
       </main>
