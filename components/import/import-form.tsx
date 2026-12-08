@@ -64,8 +64,8 @@ export function ImportForm({ kind, doneHref, doneLabel }: { kind: ImportKind; do
   const count = check?.plan ? (check.plan.kind === "projects" ? check.plan.projects.length : check.plan.milestones.length) : 0;
 
   return (
-    <section aria-labelledby="step-upload" className="space-y-3 rounded-xl border bg-white p-4">
-      <h2 id="step-upload" className="font-semibold">2. Upload and check</h2>
+    <section aria-labelledby="step-upload" className="space-y-3 rounded-2xl border border-slate-200/70 bg-white shadow-card p-4">
+      <h2 id="step-upload" className="flex items-center gap-2 font-semibold"><StepNo n={2} />Upload and check</h2>
       <label className="block text-sm">
         <span className="mb-1 block font-medium">CSV file</span>
         <input
@@ -143,5 +143,13 @@ export function ImportForm({ kind, doneHref, doneLabel }: { kind: ImportKind; do
         </div>
       )}
     </section>
+  );
+}
+
+function StepNo({ n }: { n: number }) {
+  return (
+    <span className="flex size-6 items-center justify-center rounded-full bg-brand text-xs font-semibold text-white" aria-hidden="true">
+      {n}
+    </span>
   );
 }

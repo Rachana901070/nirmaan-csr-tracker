@@ -1,18 +1,25 @@
-import Link from "next/link";
-
- // Status view (plan T9, workflow W4) for Partnerships and Leadership: the latest status of every
+// Status view (plan T9, workflow W4) for Partnerships and Leadership: the latest status of every
 // milestone, with when and by whom it was recorded. Filters: donor and project.
 import { Suspense } from "react";
+import Link from "next/link";
 import { db } from "@/lib/db";
 import { requirePageUser } from "@/lib/access";
 import { getMilestoneStatuses, summarise, type MilestoneStatusRow } from "@/lib/status";
 import { formatDate, formatDateTime, formatDue, formatRelative } from "@/lib/freshness";
 import { STATUS_LABELS } from "@/lib/validation/common";
-import { AppHeader } from "@/components/app-header";
+import { AppShell } from "@/components/shell/app-shell";
+import { PageHeader } from "@/components/ui/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
 import { StatusBadge } from "@/components/status-badge";
 import { StatusFilters } from "@/components/status/status-filters";
 import { FreshnessFlags } from "@/components/freshness-flags";
 import { config } from "@/lib/config";
+import { SummaryHero, SummaryTile, type TileTone } from "@/components/ui/summary-tile";
+import { ProgressBar } from "@/components/ui/progress-bar";
+import { ProgrammeIcon } from "@/components/ui/programme-icon";
+import {
+  IconActivity, IconAlertCircle, IconAlertTriangle, IconCalendar, IconCheckCircle, IconChevronRight, IconClock, IconHelp, IconZap,
+} from "@/components/ui/icons";
 
 export const dynamic = "force-dynamic";
 
@@ -44,15 +51,13 @@ export default async function StatusPage({ searchParams }: PageProps<"/status">)
   for (const r of rows) groups.set(r.project.id, [...(groups.get(r.project.id) ?? []), r]);
 
   return (
-    <>
-      <AppHeader user={user} active="/status" />
-      <main className="mx-auto w-full max-w-5xl space-y-5 px-4 py-5">
-        <div>
-          <h1 className="text-xl font-semibold">Project status</h1>
-          <p className="text-sm text-muted-foreground">
-            Straight from Operations Managers&apos; updates. Every status shows when and by whom it was recorded.
-          </p>
-        </div>
+    <AppShell user={user} width="wide">
+      <div className="space-y-5">
+        <PageHeader
+          icon={<IconActivity size={22} />}
+          title="Project status"
+          description="Straight from Operations Managers' updates. Every status shows when and by whom it was recorded."
+        />
 
         <Suspense>
           <StatusFilters projects={projects.map(({ id, name }) => ({ id, name }))} donors={donors} />
@@ -61,8 +66,9 @@ export default async function StatusPage({ searchParams }: PageProps<"/status">)
         <SummaryBar summary={summary} />
 
         {recent.length > 0 && (
-          <section aria-labelledby="recent" className="rounded-xl border bg-slate-50 p-3">
-            <h2 id="recent" className="text-sm font-semibold">
+          <section aria-labelledby="recent" className="rounded-2xl border border-slate-200/70 bg-white p-4 shadow-card">
+            <h2 id="recent" className="flex items-center gap-2 text-sm font-semibold">
+              <IconActivity size={16} className="text-brand" />
               Latest updates
             </h2>
             <ul className="mt-2 space-y-2">
@@ -80,21 +86,29 @@ export default async function StatusPage({ searchParams }: PageProps<"/status">)
         )}
 
         {rows.length === 0 && (
-          <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">
-            No milestones match these filters. This donor may not fund that project.
-          </p>
+          <EmptyState title="No milestones match these filters">This donor may not fund that project.</EmptyState>
         )}
 
         {[...groups.values()].map((items) => {
           const p = items[0].project;
           return (
-            <section key={p.id} className="overflow-hidden rounded-xl border bg-white" aria-label={p.name}>
-              <div className="border-b bg-slate-50 px-4 py-3">
-                <h2 className="font-semibold">{p.name}</h2>
-                <p className="text-xs text-muted-foreground">
-                  {p.programme} · {p.location} · Operations Manager: {p.operationsManagerName}
-                </p>
-                <p className="text-xs text-muted-foreground">Donors: {(donorsByProject.get(p.id) ?? []).join(", ") || "none linked"}</p>
+            <section key={p.id} className="overflow-hidden rounded-2xl border border-slate-200/70 bg-white shadow-card" aria-label={p.name}>
+              <div className="grid gap-4 border-b border-slate-100 bg-gradient-to-r from-brand-soft/40 to-white px-4 py-4 md:grid-cols-[minmax(0,1fr)_16rem] md:items-center">
+                <div className="flex min-w-0 items-start gap-3">
+                  <ProgrammeIcon programme={p.programme} />
+                  <div className="min-w-0">
+                    <h2 className="font-semibold text-slate-900">{p.name}</h2>
+                    <p className="text-xs text-slate-600">
+                      {p.programme} · {p.location} · Operations Manager: {p.operationsManagerName}
+                    </p>
+                    <p className="text-xs text-slate-600">Donors: {(donorsByProject.get(p.id) ?? []).join(", ") || "none linked"}</p>
+                  </div>
+                </div>
+                <ProgressBar
+                  completed={items.filter((r) => r.latest?.status === "COMPLETED").length}
+                  total={items.length}
+                  atRisk={items.filter((r) => r.latest?.status === "AT_RISK" || r.latest?.status === "DELAYED").length}
+                />
               </div>
               <ul className="divide-y">
                 {items.map((r) => (
@@ -104,30 +118,41 @@ export default async function StatusPage({ searchParams }: PageProps<"/status">)
             </section>
           );
         })}
-      </main>
-    </>
+      </div>
+    </AppShell>
   );
 }
 
 function SummaryBar({ summary }: { summary: ReturnType<typeof summarise> }) {
-  const items = [
-    { label: STATUS_LABELS.DELAYED, value: summary.DELAYED, cls: "text-red-800" },
-    { label: STATUS_LABELS.AT_RISK, value: summary.AT_RISK, cls: "text-amber-900" },
-    { label: "Overdue", value: summary.overdue, cls: "text-red-800" },
-    { label: `No update in ${config.staleDays}+ days`, value: summary.stale, cls: "text-orange-800" },
-    { label: STATUS_LABELS.ON_TRACK, value: summary.ON_TRACK, cls: "text-emerald-800" },
-    { label: STATUS_LABELS.COMPLETED, value: summary.COMPLETED, cls: "text-sky-800" },
-    { label: "No update yet", value: summary.NO_UPDATE, cls: "text-slate-700" },
+  // Recorded counts of milestones by their latest status, plus the two freshness rules (overdue, stale).
+  const items: { label: string; value: number; tone: TileTone; icon: React.ReactNode }[] = [
+    { label: STATUS_LABELS.DELAYED, value: summary.DELAYED, tone: "red", icon: <IconAlertCircle size={18} /> },
+    { label: STATUS_LABELS.AT_RISK, value: summary.AT_RISK, tone: "amber", icon: <IconAlertTriangle size={18} /> },
+    { label: "Overdue", value: summary.overdue, tone: "red", icon: <IconCalendar size={18} /> },
+    { label: `No update in ${config.staleDays}+ days`, value: summary.stale, tone: "orange", icon: <IconClock size={18} /> },
+    { label: STATUS_LABELS.ON_TRACK, value: summary.ON_TRACK, tone: "green", icon: <IconZap size={18} /> },
+    { label: STATUS_LABELS.COMPLETED, value: summary.COMPLETED, tone: "sky", icon: <IconCheckCircle size={18} /> },
+    { label: "No update yet", value: summary.NO_UPDATE, tone: "slate", icon: <IconHelp size={18} /> },
   ];
   return (
-    <dl className="grid grid-cols-4 gap-2 sm:grid-cols-7">
-      {items.map((i) => (
-        <div key={i.label} className="rounded-lg border bg-white p-2 text-center">
-          <dt className="text-[11px] leading-tight text-muted-foreground">{i.label}</dt>
-          <dd className={`text-lg font-semibold ${i.cls}`}>{i.value}</dd>
+    <section aria-labelledby="summary-title" className="space-y-2">
+      <h2 id="summary-title" className="sr-only">
+        Milestones by status
+      </h2>
+      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="col-span-2 hidden sm:col-span-4 sm:block lg:col-span-1">
+          <SummaryHero icon={<IconActivity size={24} />} title="Summary" subtitle="Milestones by latest status" />
         </div>
-      ))}
-    </dl>
+        {items.map((i) => (
+          <div key={i.label} className="flex flex-col">
+            <dt className="sr-only">{i.label}</dt>
+            <dd className="flex-1">
+              <SummaryTile icon={i.icon} label={i.label} value={i.value} tone={i.tone} />
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </section>
   );
 }
 
@@ -135,7 +160,7 @@ function MilestoneRow({ row, now }: { row: MilestoneStatusRow; now: Date }) {
   const { milestone, latest, freshness } = row;
   const completed = latest?.status === "COMPLETED";
   return (
-    <li className={`space-y-1 px-4 py-3 ${freshness.isOverdue ? "border-l-4 border-l-red-600" : freshness.isStale ? "border-l-4 border-l-orange-400" : ""}`}>
+    <li className={`space-y-1 px-4 py-3.5 transition-colors hover:bg-slate-50/60 ${freshness.isOverdue ? "border-l-4 border-l-red-600" : freshness.isStale ? "border-l-4 border-l-orange-400" : ""}`}>
       <div className="flex items-start justify-between gap-3">
         <p className="min-w-0 font-medium break-words">{milestone.title}</p>
         <StatusBadge status={latest?.status ?? null} />
@@ -157,8 +182,8 @@ function MilestoneRow({ row, now }: { row: MilestoneStatusRow; now: Date }) {
       ) : (
         <p className="text-xs text-muted-foreground">No update yet</p>
       )}
-      <Link href={`/milestones/${milestone.id}/history`} className="inline-block py-1 text-xs underline underline-offset-4">
-        History ›
+      <Link href={`/milestones/${milestone.id}/history`} className="inline-flex items-center gap-0.5 py-1 text-xs font-medium text-brand-strong hover:underline">
+        History <IconChevronRight size={14} />
       </Link>
     </li>
   );

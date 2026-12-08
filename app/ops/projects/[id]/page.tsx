@@ -1,11 +1,13 @@
 // Operations Manager setup (plan T13, A14): add and maintain the milestones of an assigned project.
 // R1: delete a milestone while it has no progress updates. An archived project is shown read-only.
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { AccessError, requirePageUser, requireProjectWriter } from "@/lib/access";
 import { dbDateKey, formatDate } from "@/lib/freshness";
-import { AppHeader } from "@/components/app-header";
+import { AppShell } from "@/components/shell/app-shell";
+import { PageHeader } from "@/components/ui/page-header";
+import { Notice } from "@/components/ui/notice";
+import { EmptyState } from "@/components/ui/empty-state";
 import { MilestoneForm } from "@/components/setup/milestone-form";
 import { ConfirmAction } from "@/components/removal/confirm-action";
 
@@ -27,25 +29,20 @@ export default async function OpsProjectMilestones({ params }: PageProps<"/ops/p
   const readOnly = project.state === "ARCHIVED";
 
   return (
-    <>
-      <AppHeader user={user} />
-      <main className="mx-auto w-full max-w-md space-y-5 px-4 py-5">
-        <Link href="/ops" className="text-sm underline underline-offset-4">
-          ← My milestones
-        </Link>
-        <div>
-          <h1 className="text-xl font-semibold">{project.name}</h1>
-          <p className="text-sm text-muted-foreground">
-            {project.location} · {formatDate(project.startDate)} to {formatDate(project.endDate)}
-          </p>
-        </div>
+    <AppShell user={user} width="narrow">
+      <div className="space-y-5">
+        <PageHeader
+          back={{ href: "/ops", label: "My milestones" }}
+          title={project.name}
+          description={`${project.location} · ${formatDate(project.startDate)} to ${formatDate(project.endDate)}`}
+        />
 
         {readOnly ? (
-          <p role="status" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950">
-            This project is archived, so its milestones are read-only. Partnerships can restore it from the Projects page.
-          </p>
+          <Notice tone="warning" title="This project is archived">
+            Its milestones are read-only. Partnerships can restore it from the Projects page.
+          </Notice>
         ) : (
-          <section className="rounded-xl border bg-white p-4">
+          <section className="rounded-2xl border border-slate-200/70 bg-white shadow-card p-4">
             <MilestoneForm mode="add" projectId={project.id} />
           </section>
         )}
@@ -55,10 +52,10 @@ export default async function OpsProjectMilestones({ params }: PageProps<"/ops/p
             Milestones ({project.milestones.length})
           </h2>
           {project.milestones.length === 0 && (
-            <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">No milestones yet. Add the first one above.</p>
+            <EmptyState title="No milestones yet">Add the first one above.</EmptyState>
           )}
           {project.milestones.map((m) => (
-            <div key={m.id} className="rounded-xl border bg-white p-4">
+            <div key={m.id} className="rounded-2xl border border-slate-200/70 bg-white shadow-card p-4">
               {readOnly ? (
                 <p className="text-sm font-medium break-words">{m.title} · due {formatDate(m.plannedDueDate)}</p>
               ) : (
@@ -83,7 +80,7 @@ export default async function OpsProjectMilestones({ params }: PageProps<"/ops/p
             </div>
           ))}
         </section>
-      </main>
-    </>
+      </div>
+    </AppShell>
   );
 }

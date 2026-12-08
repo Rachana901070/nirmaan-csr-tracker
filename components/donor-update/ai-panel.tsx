@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import type { DonorUpdateStatus } from "@/generated/prisma/enums";
 import type { NarrativeResult } from "@/lib/ai/narrative";
+import { IconSparkles } from "@/components/ui/icons";
 
 type Props = { id: string; version: number; status: DonorUpdateStatus; enabled: boolean; dirty: boolean };
 
@@ -75,9 +76,9 @@ export function AiPanel({ id, version, status, enabled, dirty }: Props) {
   const tone = result?.status === "SUCCESS" ? "bg-emerald-50 text-emerald-900" : "bg-amber-50 text-amber-950";
 
   return (
-    <section className="space-y-3 rounded-xl border bg-white p-4" aria-label="AI drafting">
+    <section className="space-y-3 rounded-2xl border border-slate-200/70 bg-white shadow-card p-4" aria-label="AI drafting">
       <div>
-        <h2 className="font-semibold">Draft the wording with AI</h2>
+        <h2 className="flex items-center gap-2 font-semibold"><IconSparkles size={18} className="text-violet-600" />Draft the wording with AI</h2>
         <p className="text-xs text-muted-foreground">
           AI rewrites the update as a narrative using only the recorded entries. Each sentence must cite its facts, and any
           number or date not in those facts is rejected. You still review and approve it.

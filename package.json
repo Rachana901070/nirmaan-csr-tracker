@@ -21,7 +21,8 @@
     "check:history": "tsx scripts/check-history.ts",
     "check:import": "tsx scripts/check-import.ts",
     "check:removal": "tsx scripts/check-removal.ts",
-    "check:projects-list": "tsx scripts/check-projects-list.ts"
+    "check:projects-list": "tsx scripts/check-projects-list.ts",
+    "check:progress": "tsx scripts/check-progress.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

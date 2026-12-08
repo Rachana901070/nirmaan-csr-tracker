@@ -1,6 +1,4 @@
-import { ConfirmAction } from "@/components/removal/confirm-action";
 // Donor update review (T10 draft view + T11 review): text, actions, sources and audit trail.
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { requirePageUser } from "@/lib/access";
@@ -10,9 +8,11 @@ import { newerUpdatesSince } from "@/lib/donor-update/workflow";
 import { config } from "@/lib/config";
 import { getMilestoneStatuses } from "@/lib/status";
 import { FreshnessFlags } from "@/components/freshness-flags";
-import { AppHeader } from "@/components/app-header";
+import { AppShell } from "@/components/shell/app-shell";
+import { PageHeader } from "@/components/ui/page-header";
 import { DonorUpdateBody } from "@/components/donor-update/donor-update-body";
 import { ReviewPanel } from "@/components/donor-update/review-panel";
+import { ConfirmAction } from "@/components/removal/confirm-action";
 import type { DonorUpdateStatus } from "@/generated/prisma/enums";
 
 export const dynamic = "force-dynamic";
@@ -73,40 +73,42 @@ export default async function DonorUpdatePage({ params }: PageProps<"/partnershi
   const stepIndex = STEPS.indexOf(du.status === "REVIEWED" ? "DRAFT" : du.status);
 
   return (
-    <>
-      <AppHeader user={user} active="/partnerships" />
-      <main className="mx-auto w-full max-w-5xl space-y-5 px-4 py-5">
-        <Link href="/partnerships" className="text-sm underline underline-offset-4">
-          ← Donor updates
-        </Link>
-
-        <div className="space-y-2">
-          <ol className="flex gap-2 text-xs" aria-label="Progress">
-            {STEPS.map((s, i) => (
-              <li
-                key={s}
-                aria-current={i === stepIndex ? "step" : undefined}
-                className={`rounded-full px-2.5 py-1 font-medium ${
-                  i < stepIndex ? "bg-emerald-50 text-emerald-800" : i === stepIndex ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-500"
-                }`}
-              >
-                {i < stepIndex ? "✓ " : ""}
-                {s.charAt(0) + s.slice(1).toLowerCase()}
-              </li>
-            ))}
-          </ol>
-          <h1 className="text-xl font-semibold leading-snug">{du.title}</h1>
-          {du.aiDrafted && (
-            <p className="w-fit rounded-full bg-violet-50 px-2.5 py-1 text-xs font-medium text-violet-900">
-              Wording drafted with AI from the recorded entries
-            </p>
-          )}
-          <p className="text-sm text-muted-foreground">
-            {du.donor.name} · {formatDate(du.periodStart)} to {formatDate(du.periodEnd)} · built {formatDateTime(du.generatedAt)}
-            {du.approvedBy && du.approvedAt ? ` · approved by ${du.approvedBy.name}, ${formatDateTime(du.approvedAt)}` : ""}
-            {du.sentAt ? ` · sent ${formatDateTime(du.sentAt)} to ${du.sentTo}` : ""}
-          </p>
-        </div>
+    <AppShell user={user} width="wide">
+      <div className="space-y-5">
+        <PageHeader
+          back={{ href: "/partnerships", label: "Donor updates" }}
+          eyebrow={du.donor.name}
+          title={du.title}
+          description={
+            <>
+              {formatDate(du.periodStart)} to {formatDate(du.periodEnd)} · built {formatDateTime(du.generatedAt)}
+              {du.approvedBy && du.approvedAt ? ` · approved by ${du.approvedBy.name}, ${formatDateTime(du.approvedAt)}` : ""}
+              {du.sentAt ? ` · sent ${formatDateTime(du.sentAt)} to ${du.sentTo}` : ""}
+            </>
+          }
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <ol className="flex flex-wrap gap-2 text-xs" aria-label="Progress">
+              {STEPS.map((s, i) => (
+                <li
+                  key={s}
+                  aria-current={i === stepIndex ? "step" : undefined}
+                  className={`rounded-full px-2.5 py-1 font-medium ${
+                    i < stepIndex ? "bg-emerald-50 text-emerald-800" : i === stepIndex ? "bg-brand text-white" : "bg-slate-100 text-slate-500"
+                  }`}
+                >
+                  {i < stepIndex ? "✓ " : ""}
+                  {s.charAt(0) + s.slice(1).toLowerCase()}
+                </li>
+              ))}
+            </ol>
+            {du.aiDrafted && (
+              <span className="rounded-full bg-violet-50 px-2.5 py-1 text-xs font-medium text-violet-900">
+                Wording drafted with AI from the recorded entries
+              </span>
+            )}
+          </div>
+        </PageHeader>
 
         {outdated.length > 0 && (
           <section role="note" aria-labelledby="outdated" className="rounded-xl border border-orange-300 bg-orange-50 p-3 text-sm text-orange-950">
@@ -126,7 +128,7 @@ export default async function DonorUpdatePage({ params }: PageProps<"/partnershi
         )}
 
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-          <article className="h-fit rounded-xl border bg-white p-4" aria-label="Preview">
+          <article className="h-fit rounded-2xl border border-slate-200/70 bg-white shadow-card p-4" aria-label="Preview">
             <p className="mb-3 text-xs font-medium uppercase tracking-wide text-muted-foreground">Preview</p>
             <DonorUpdateBody body={du.body} />
           </article>
@@ -161,7 +163,6 @@ export default async function DonorUpdatePage({ params }: PageProps<"/partnershi
                 />
               </div>
             )}
-
           </div>
         </div>
 
@@ -170,7 +171,7 @@ export default async function DonorUpdatePage({ params }: PageProps<"/partnershi
             <h2 id="sources" className="font-semibold">
               Built from {sources.length} recorded entries
             </h2>
-            <ul className="divide-y rounded-xl border bg-white text-sm">
+            <ul className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200/70 bg-white shadow-card text-sm">
               {sources.map((s) => (
                 <li key={s.id} className="px-3 py-2">
                   <p className="font-medium">
@@ -189,7 +190,7 @@ export default async function DonorUpdatePage({ params }: PageProps<"/partnershi
             <h2 id="audit" className="font-semibold">
               Audit trail
             </h2>
-            <ol className="divide-y rounded-xl border bg-white text-sm">
+            <ol className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200/70 bg-white shadow-card text-sm">
               {auditRows.map((a) => (
                 <li key={a.id} className="px-3 py-2">
                   <p className="font-medium">{ACTION_LABELS[a.action] ?? a.action}</p>
@@ -201,7 +202,7 @@ export default async function DonorUpdatePage({ params }: PageProps<"/partnershi
             </ol>
           </section>
         </div>
-      </main>
-    </>
+      </div>
+    </AppShell>
   );
 }

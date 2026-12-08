@@ -3,7 +3,8 @@
 // so the view survives refresh and the back button, and the server does the filtering.
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { inputClass } from "@/components/setup/fields";
+import { IconSearch, IconXCircle } from "@/components/ui/icons";
+import { FilterBox, filterSelectClass } from "@/components/ui/filter-box";
 import {
   SORTS, SORT_LABELS, STATE_FILTERS, STATE_FILTER_LABELS, hasActiveFilters, projectsHref, type ProjectListParams,
 } from "@/lib/projects-list-params";
@@ -25,46 +26,50 @@ export function ProjectFilters({ params, donors, opsManagers }: { params: Projec
   }, [q]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const active = hasActiveFilters(params);
+  const clear = () => { setQ(""); router.replace(projectsHref({ ...params, q: "", state: "current", donor: "", ops: "", page: 1 }), { scroll: false }); };
   return (
-    <div className="space-y-2 rounded-xl border bg-white p-3" role="search">
-      <label className="block text-xs font-medium">
-        Search
-        <input type="search" className={inputClass} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Project name, programme or location" />
-      </label>
-      <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
-        <label className="block text-xs font-medium">
-          Status
-          <select className={inputClass} value={params.state} onChange={(e) => go({ state: e.target.value as ProjectListParams["state"] })}>
-            {STATE_FILTERS.map((s) => <option key={s} value={s}>{STATE_FILTER_LABELS[s]}</option>)}
-          </select>
+    <div className="rounded-2xl border border-slate-200/70 bg-white p-3 shadow-card sm:p-4" role="search">
+      <div className="flex flex-col gap-3 xl:flex-row xl:items-stretch">
+        <label className="relative flex min-h-14 items-center rounded-xl border border-slate-200 bg-slate-50/60 transition focus-within:border-brand focus-within:bg-white focus-within:ring-2 focus-within:ring-brand/20 xl:w-80 xl:shrink-0">
+          <span className="sr-only">Search</span>
+          <span className="pointer-events-none absolute left-3.5 text-slate-400"><IconSearch size={18} /></span>
+          <input type="search" className="h-full w-full rounded-xl bg-transparent py-3 pl-10 pr-3 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus-visible:outline-none"
+            value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search projects, programmes, places" />
         </label>
-        <label className="block text-xs font-medium">
-          Donor
-          <select className={inputClass} value={params.donor} onChange={(e) => go({ donor: e.target.value })}>
-            <option value="">Any donor</option>
-            <option value="none">No donor linked yet</option>
-            {donors.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-          </select>
-        </label>
-        <label className="block text-xs font-medium">
-          Operations Manager
-          <select className={inputClass} value={params.ops} onChange={(e) => go({ ops: e.target.value })}>
-            <option value="">Anyone</option>
-            {opsManagers.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
-          </select>
-        </label>
-        <label className="block text-xs font-medium">
-          Sort
-          <select className={inputClass} value={params.sort} onChange={(e) => go({ sort: e.target.value as ProjectListParams["sort"] })}>
-            {SORTS.map((s) => <option key={s} value={s}>{SORT_LABELS[s]}</option>)}
-          </select>
-        </label>
+        <div className="grid flex-1 grid-cols-2 gap-2 md:grid-cols-4">
+          <FilterBox label="Status">
+            <select className={filterSelectClass} value={params.state} onChange={(e) => go({ state: e.target.value as ProjectListParams["state"] })}>
+              {STATE_FILTERS.map((s) => <option key={s} value={s}>{STATE_FILTER_LABELS[s]}</option>)}
+            </select>
+          </FilterBox>
+          <FilterBox label="Donor">
+            <select className={filterSelectClass} value={params.donor} onChange={(e) => go({ donor: e.target.value })}>
+              <option value="">Any donor</option>
+              <option value="none">No donor linked yet</option>
+              {donors.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+            </select>
+          </FilterBox>
+          <FilterBox label="Operations Manager">
+            <select className={filterSelectClass} value={params.ops} onChange={(e) => go({ ops: e.target.value })}>
+              <option value="">Anyone</option>
+              {opsManagers.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+            </select>
+          </FilterBox>
+          <FilterBox label="Sort">
+            <select className={filterSelectClass} value={params.sort} onChange={(e) => go({ sort: e.target.value as ProjectListParams["sort"] })}>
+              {SORTS.map((s) => <option key={s} value={s}>{SORT_LABELS[s]}</option>)}
+            </select>
+          </FilterBox>
+        </div>
       </div>
       {active && (
-        <button type="button" className="py-1 text-sm underline underline-offset-4"
-          onClick={() => { setQ(""); router.replace(projectsHref({ ...params, q: "", state: "current", donor: "", ops: "", page: 1 }), { scroll: false }); }}>
-          Clear filters
-        </button>
+        <div className="mt-2 flex justify-end">
+          <button type="button" onClick={clear}
+            className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-medium text-brand-strong transition hover:bg-brand-soft">
+            <IconXCircle size={16} />
+            Clear filters
+          </button>
+        </div>
       )}
     </div>
   );

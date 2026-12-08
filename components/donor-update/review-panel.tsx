@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import type { DonorUpdateStatus } from "@/generated/prisma/enums";
 import { AiPanel } from "./ai-panel";
+import { IconPencil, IconSend } from "@/components/ui/icons";
 
 type Props = {
   id: string;
@@ -68,7 +69,7 @@ export function ReviewPanel({ id, status, version, title: initialTitle, body: in
     }
   }
 
-  const input = "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-slate-900";
+  const input = "w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm outline-none transition-colors focus:border-brand";
 
   return (
     <div className="space-y-4">
@@ -109,8 +110,8 @@ export function ReviewPanel({ id, status, version, title: initialTitle, body: in
       {!locked && <AiPanel id={id} version={version} status={status} enabled={aiEnabled} dirty={dirty} />}
 
       {!locked && (
-        <section className="space-y-2 rounded-xl border bg-white p-4" aria-label="Edit wording">
-          <h2 className="font-semibold">Edit wording</h2>
+        <section className="space-y-2 rounded-2xl border border-slate-200/70 bg-white shadow-card p-4" aria-label="Edit wording">
+          <h2 className="flex items-center gap-2 font-semibold"><IconPencil size={18} className="text-brand" />Edit wording</h2>
           <p className="text-xs text-muted-foreground">
             Change the wording only. If a fact is wrong, ask the Operations Manager to record a correction, then regenerate.
             {status === "APPROVED" && " Saving an edit returns this update to Draft."}
@@ -133,8 +134,8 @@ export function ReviewPanel({ id, status, version, title: initialTitle, body: in
         </section>
       )}
 
-      <section className="space-y-3 rounded-xl border bg-white p-4" aria-label="Approve and send">
-        <h2 className="font-semibold">Approve and send</h2>
+      <section className="space-y-3 rounded-2xl border border-slate-200/70 bg-white shadow-card p-4" aria-label="Approve and send">
+        <h2 className="flex items-center gap-2 font-semibold"><IconSend size={18} className="text-brand" />Approve and send</h2>
 
         {(status === "DRAFT" || status === "REVIEWED") && (
           <>
@@ -153,7 +154,7 @@ export function ReviewPanel({ id, status, version, title: initialTitle, body: in
           <Link
             href={`/donor-updates/${id}/print`}
             target="_blank"
-            className="block w-full rounded-lg border border-slate-900 px-4 py-2 text-center text-sm font-medium"
+            className="block w-full rounded-xl border border-brand bg-white px-4 py-2 text-center text-sm font-medium text-brand-strong transition-colors hover:bg-brand-soft"
           >
             Open export page (print, PDF or copy)
           </Link>

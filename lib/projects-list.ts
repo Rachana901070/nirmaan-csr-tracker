@@ -41,7 +41,13 @@ export async function listProjects(p: ProjectListParams) {
     include: {
       operationsManager: { select: { name: true } },
       donors: { include: { donor: { select: { id: true, name: true } } }, orderBy: { createdAt: "asc" } },
-      milestones: { select: { _count: { select: { progressUpdates: true } } } },
+      // Newest update per milestone, to count completed milestones for the progress bar (19a.2).
+      milestones: {
+        select: {
+          _count: { select: { progressUpdates: true } },
+          progressUpdates: { orderBy: { recordedAt: "desc" }, take: 1, select: { status: true } },
+        },
+      },
     },
   });
   const count = (s: ProjectState) => byState.find((b) => b.state === s)?._count._all ?? 0;
@@ -56,6 +62,10 @@ export async function listProjects(p: ProjectListParams) {
     ...pr,
     milestoneCount: pr.milestones.length,
     updateCount: pr.milestones.reduce((n, m) => n + m._count.progressUpdates, 0),
+    // Same rule as the status view: a milestone is completed when its newest update says Completed.
+    completedCount: pr.milestones.filter((m) => m.progressUpdates[0]?.status === "COMPLETED").length,
+    // Milestones whose newest update is At risk or Delayed: turns the progress line amber (19a.2).
+    atRiskCount: pr.milestones.filter((m) => m.progressUpdates[0]?.status === "AT_RISK" || m.progressUpdates[0]?.status === "DELAYED").length,
   }));
   return { rows, total, page, pages, summary };
 }

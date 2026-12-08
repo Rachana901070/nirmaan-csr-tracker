@@ -128,3 +128,55 @@
     @apply font-sans;
   }
 }
+
+/* ===== Nirmaan design tokens (Tasks 19a and 19a.2). Append to the END of app/globals.css. ===== */
+/* Brand: one deep teal as primary. Later :root values override the shadcn defaults above, so
+   every shadcn Button and focus ring turns teal without editing the components. */
+:root {
+  --brand: oklch(0.47 0.085 190);
+  --brand-strong: oklch(0.38 0.075 192);
+  --brand-soft: oklch(0.955 0.03 185);
+  --page: oklch(0.982 0.005 175);
+  --primary: var(--brand);
+  --primary-foreground: oklch(0.99 0 0);
+  --ring: oklch(0.6 0.09 190);
+  --radius: 0.75rem;
+  /* Sidebar: deep teal with a subtle vertical gradient. */
+  --sidebar-from: oklch(0.36 0.065 192);
+  --sidebar-to: oklch(0.27 0.05 200);
+  /* Team colours: workspace icons and landing cards only, never for status. */
+  --team-ops: oklch(0.55 0.14 255);
+  --team-partnerships: oklch(0.62 0.15 55);
+  --team-leadership: oklch(0.55 0.11 150);
+}
+@theme inline {
+  --color-brand: var(--brand);
+  --color-brand-strong: var(--brand-strong);
+  --color-brand-soft: var(--brand-soft);
+  --color-page: var(--page);
+  --color-sidebar-from: var(--sidebar-from);
+  --color-sidebar-to: var(--sidebar-to);
+  --color-team-ops: var(--team-ops);
+  --color-team-partnerships: var(--team-partnerships);
+  --color-team-leadership: var(--team-leadership);
+  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04), 0 6px 20px -8px rgb(15 23 42 / 0.1);
+  --shadow-card-hover: 0 2px 4px rgb(15 23 42 / 0.05), 0 12px 28px -10px rgb(15 23 42 / 0.16);
+}
+/* Keyboard focus is always visible (Phase 1 acceptance: keyboard-only pass). */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+/* One look for every dropdown: our own chevron instead of each browser's (19a.2). */
+select:not([multiple]):not([size]) {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.7rem center;
+  padding-right: 2.25rem;
+}
+/* Smooth, subtle motion; switched off for people who ask their device for less motion. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}
+/* ===== End Nirmaan design tokens ===== */

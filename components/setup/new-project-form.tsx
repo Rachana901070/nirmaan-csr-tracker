@@ -38,7 +38,7 @@ export function NewProjectForm({ opsManagers }: { opsManagers: { id: string; nam
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate className="space-y-3 rounded-xl border bg-white p-4">
+    <form onSubmit={onSubmit} noValidate className="space-y-3 rounded-2xl border border-slate-200/70 bg-white shadow-card p-4">
       <h2 className="font-semibold">New project</h2>
       <label className="block text-xs font-medium">
         Project name

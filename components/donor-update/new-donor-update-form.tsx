@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { donorUpdateCreateSchema, fieldErrorsOf, type FieldErrors } from "@/lib/validation";
+import { IconFileText } from "@/components/ui/icons";
 
 type DonorOption = { id: string; name: string; projectCount: number; suggestedStart: string };
 
@@ -53,13 +54,13 @@ export function NewDonorUpdateForm({ donors, today }: { donors: DonorOption[]; t
     }
   }
 
-  const input = "mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-slate-900";
+  const input = "mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm shadow-sm outline-none transition-colors focus:border-brand";
   const err = (k: string) => (errors[k]?.[0] ? <p className="mt-1 text-sm text-red-700">{errors[k]![0]}</p> : null);
 
   return (
-    <form onSubmit={onSubmit} noValidate className="space-y-3 rounded-xl border bg-white p-4">
-      <h2 className="font-semibold">New donor update</h2>
-      <label className="block text-xs font-medium">
+    <form onSubmit={onSubmit} noValidate className="space-y-3 rounded-2xl border border-slate-200/70 bg-white shadow-card p-4">
+      <h2 className="flex items-center gap-2 font-semibold"><IconFileText size={18} className="text-brand" />New donor update</h2>
+      <label className="block text-xs font-medium text-slate-600">
         Donor
         <select className={input} value={donorId} onChange={(e) => pickDonor(e.target.value)}>
           <option value="">Choose a donor…</option>
@@ -72,12 +73,12 @@ export function NewDonorUpdateForm({ donors, today }: { donors: DonorOption[]; t
         {err("donorId")}
       </label>
       <div className="grid grid-cols-2 gap-2">
-        <label className="block text-xs font-medium">
+        <label className="block text-xs font-medium text-slate-600">
           Period from
           <input type="date" className={input} value={periodStart} onChange={(e) => { setPeriodStart(e.target.value); setErrors({}); }} />
           {err("periodStart")}
         </label>
-        <label className="block text-xs font-medium">
+        <label className="block text-xs font-medium text-slate-600">
           to
           <input type="date" className={input} value={periodEnd} onChange={(e) => { setPeriodEnd(e.target.value); setErrors({}); }} />
           {err("periodEnd")}

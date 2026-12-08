@@ -1,4 +1,3 @@
-import { config } from "@/lib/config";
 // Update screen for one milestone (plan T8). Only the project's assigned Operations Manager gets here.
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -6,9 +5,11 @@ import { AccessError, ConflictError, requireMilestoneWriter, requirePageUser } f
 import { getMilestoneStatuses } from "@/lib/status";
 import { db } from "@/lib/db";
 import { formatDate, formatDateTime, formatDue } from "@/lib/freshness";
-import { AppHeader } from "@/components/app-header";
+import { AppShell } from "@/components/shell/app-shell";
+import { PageHeader } from "@/components/ui/page-header";
 import { StatusBadge } from "@/components/status-badge";
 import { UpdateForm } from "@/components/ops/update-form";
+import { config } from "@/lib/config";
 
 export const dynamic = "force-dynamic";
 
@@ -33,23 +34,21 @@ export default async function MilestoneUpdatePage({ params }: PageProps<"/ops/mi
     : null;
 
   return (
-    <>
-      <AppHeader user={user} />
-      <main className="mx-auto w-full max-w-md space-y-5 px-4 py-5">
-        <Link href="/ops" className="text-sm underline underline-offset-4">
-          ← My milestones
-        </Link>
+    <AppShell user={user} width="narrow">
+      <div className="space-y-5">
+        <PageHeader
+          back={{ href: "/ops", label: "My milestones" }}
+          eyebrow={project.name}
+          title={milestone.title}
+          description={
+            <>
+              Planned for {formatDate(milestone.plannedDueDate)}
+              {latest?.status !== "COMPLETED" && ` · ${formatDue(freshness)}`}
+            </>
+          }
+        />
 
-        <div>
-          <p className="text-xs text-muted-foreground">{project.name}</p>
-          <h1 className="text-xl font-semibold leading-snug">{milestone.title}</h1>
-          <p className="mt-1 text-sm text-slate-700">
-            Planned for {formatDate(milestone.plannedDueDate)}
-            {latest?.status !== "COMPLETED" && ` · ${formatDue(freshness)}`}
-          </p>
-        </div>
-
-        <section className="rounded-xl border bg-slate-50 p-3 text-sm" aria-label="Current status">
+        <section className="rounded-2xl border border-slate-200/70 bg-white shadow-card p-3 text-sm" aria-label="Current status">
           <div className="flex items-center justify-between gap-2">
             <span className="font-semibold">Now</span>
             <StatusBadge status={latest?.status ?? null} />
@@ -83,7 +82,7 @@ export default async function MilestoneUpdatePage({ params }: PageProps<"/ops/mi
           latestEntryId={latest?.id ?? null}
           aiEnabled={config.ai.enabled}
         />
-      </main>
-    </>
+      </div>
+    </AppShell>
   );
 }

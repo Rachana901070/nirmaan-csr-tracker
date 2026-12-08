@@ -8,7 +8,7 @@ export function CopyButton({ text }: { text: string }) {
   return (
     <button
       type="button"
-      className="rounded-lg border border-slate-900 px-4 py-2 text-sm font-medium"
+      className="rounded-xl border border-brand bg-white px-4 py-2 text-sm font-medium text-brand-strong transition-colors hover:bg-brand-soft"
       onClick={async () => {
         await navigator.clipboard.writeText(text);
         setCopied(true);
@@ -22,7 +22,7 @@ export function CopyButton({ text }: { text: string }) {
 
 export function PrintButton() {
   return (
-    <button type="button" className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white" onClick={() => window.print()}>
+    <button type="button" className="rounded-xl bg-brand px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-strong" onClick={() => window.print()}>
       Print or save as PDF
     </button>
   );

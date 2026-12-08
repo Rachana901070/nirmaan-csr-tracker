@@ -1,12 +1,13 @@
 // Milestone history (plan T19): every progress update and plan change, newest first.
 // Ops Managers see their own projects' milestones (404 otherwise, as elsewhere); Partnerships and
 // Leadership see any. Read-only: corrections are new entries, so nothing here can be edited (S1).
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requirePageUser } from "@/lib/access";
 import { getMilestoneHistory, type HistoryEvent } from "@/lib/history";
 import { formatDate, formatDateTime } from "@/lib/freshness";
-import { AppHeader } from "@/components/app-header";
+import { AppShell } from "@/components/shell/app-shell";
+import { PageHeader } from "@/components/ui/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
 import { StatusBadge } from "@/components/status-badge";
 
 export const dynamic = "force-dynamic";
@@ -26,27 +27,23 @@ export default async function MilestoneHistoryPage({ params }: PageProps<"/miles
       : { href: `/status?project=${milestone.project.id}`, label: "Project status" };
 
   return (
-    <>
-      <AppHeader user={user} active={user.role === "OPERATIONS_MANAGER" ? undefined : "/status"} />
-      <main className="mx-auto w-full max-w-2xl space-y-5 px-4 py-5">
-        <Link href={back.href} className="inline-block py-1 text-sm underline underline-offset-4">
-          ← {back.label}
-        </Link>
-
-        <div>
-          <p className="text-xs text-muted-foreground">
-            {milestone.project.name} · {milestone.project.location}
-          </p>
-          <h1 className="text-xl font-semibold leading-snug">History: {milestone.title}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Planned for {formatDate(milestone.plannedDueDate)} · {updateCount} update{updateCount === 1 ? "" : "s"}
-            {correctionCount ? ` · ${correctionCount} correction${correctionCount === 1 ? "" : "s"}` : ""}. Nothing here is ever
-            edited or deleted; a mistake is fixed by a new entry.
-          </p>
-        </div>
+    <AppShell user={user} width="narrow">
+      <div className="space-y-5">
+        <PageHeader
+          back={back}
+          eyebrow={`${milestone.project.name} · ${milestone.project.location}`}
+          title={`History: ${milestone.title}`}
+          description={
+            <>
+              Planned for {formatDate(milestone.plannedDueDate)} · {updateCount} update{updateCount === 1 ? "" : "s"}
+              {correctionCount ? ` · ${correctionCount} correction${correctionCount === 1 ? "" : "s"}` : ""}. Nothing here is ever
+              edited or deleted; a mistake is fixed by a new entry.
+            </>
+          }
+        />
 
         {events.length === 0 ? (
-          <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">No history yet.</p>
+          <EmptyState title="No history yet">Updates and plan changes will appear here, newest first.</EmptyState>
         ) : (
           <ol className="relative space-y-3 border-l-2 border-slate-200 pl-4" aria-label="Timeline, newest first">
             {events.map((e, i) => (
@@ -54,8 +51,8 @@ export default async function MilestoneHistoryPage({ params }: PageProps<"/miles
             ))}
           </ol>
         )}
-      </main>
-    </>
+      </div>
+    </AppShell>
   );
 }
 
@@ -82,8 +79,8 @@ function Event({ event: e, isLatest }: { event: HistoryEvent; isLatest: boolean 
   }
 
   return (
-    <li className={`relative rounded-xl border bg-white p-3 text-sm ${e.correctedAt ? "opacity-70" : ""} ${isLatest ? "ring-2 ring-slate-900" : ""}`}>
-      <span className="absolute -left-[23px] top-4 size-3 rounded-full border-2 border-white bg-slate-900" aria-hidden />
+    <li className={`relative rounded-2xl border border-slate-200/70 bg-white shadow-card p-3 text-sm ${e.correctedAt ? "opacity-70" : ""} ${isLatest ? "ring-2 ring-brand" : ""}`}>
+      <span className="absolute -left-[23px] top-4 size-3 rounded-full border-2 border-white bg-brand" aria-hidden />
       <div className="flex flex-wrap items-center gap-2">
         <StatusBadge status={e.status} />
         {isLatest && <span className="text-[11px] font-semibold uppercase tracking-wide">Current</span>}

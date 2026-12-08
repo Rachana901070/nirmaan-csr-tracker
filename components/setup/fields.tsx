@@ -2,7 +2,7 @@
 import type { FieldErrors } from "@/lib/validation";
 
 export const inputClass =
-  "mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-slate-900";
+  "mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm shadow-sm outline-none transition-colors focus:border-brand";
 
 export function FieldError({ errors, name }: { errors: FieldErrors; name: string }) {
   const msg = errors[name]?.[0];

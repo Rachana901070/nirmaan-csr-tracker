@@ -1,6 +1,6 @@
-// One project on the Projects page (Task 18c): a compact summary line that expands to the details and
-// actions from Task 12 and Task 18b (donor links, edit, delete or archive or restore). Uses <details>,
-// so it opens without JavaScript and stays open after a save refreshes the page.
+// One project on the Projects page (Task 18c, card design 19a.2): programme icon, status, location,
+// milestone progress (calculated from completed milestones), first donor and Ops Manager. The "…" button
+// opens the actions from Task 12 and Task 18b (donor links, edit, delete or archive or restore).
 import { dbDateKey, formatDate } from "@/lib/freshness";
 import { PROJECT_STATE_LABELS } from "@/lib/validation";
 import type { ProjectListRow } from "@/lib/projects-list";
@@ -8,6 +8,12 @@ import { LinkDonorForm } from "@/components/setup/link-donor-form";
 import { EditProjectForm } from "@/components/setup/edit-project-form";
 import { DonorLinkRow } from "@/components/setup/donor-link-row";
 import { ConfirmAction } from "@/components/removal/confirm-action";
+import { ProgrammeIcon } from "@/components/ui/programme-icon";
+import { ProgressBar } from "@/components/ui/progress-bar";
+import { Avatar } from "@/components/ui/avatar";
+import { IconMapPin, IconUser } from "@/components/ui/icons";
+import { CardMenu } from "@/components/projects/card-menu";
+import { displayName } from "@/components/shell/nav-config";
 
 const STATE_STYLE = {
   ACTIVE: "bg-emerald-50 text-emerald-800",
@@ -28,28 +34,53 @@ export function ProjectCard({ p, donors, opsManagers, hrefAfter }: Props) {
   const archived = p.state === "ARCHIVED";
   const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
   return (
-    <li>
-      <details className="group rounded-xl border bg-white">
-        <summary className="flex cursor-pointer list-none items-start gap-3 p-3 [&::-webkit-details-marker]:hidden">
-          <span aria-hidden className="mt-0.5 text-muted-foreground transition-transform group-open:rotate-90">›</span>
-          <span className="min-w-0 flex-1">
-            <span className="flex items-start justify-between gap-2">
-              <span className="min-w-0 font-semibold break-words">{p.name}</span>
-              <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${STATE_STYLE[p.state]}`}>{PROJECT_STATE_LABELS[p.state]}</span>
-            </span>
-            <span className="block text-xs text-muted-foreground">
-              {p.programme} · {p.location} · ends {formatDate(p.endDate)}
-            </span>
-            <span className="block text-xs text-muted-foreground">
-              {p.operationsManager.name} · {plural(p.milestoneCount, "milestone")} · {plural(p.updateCount, "update")} ·{" "}
-              {p.donors.length === 0 ? <span className="font-medium text-amber-800">no donor yet</span> : plural(p.donors.length, "donor")}
-            </span>
-          </span>
-        </summary>
+    <li className="group/card flex min-w-0 flex-col rounded-2xl border border-slate-200/70 bg-white shadow-card transition duration-200 hover:-translate-y-0.5 hover:shadow-card-hover">
+      <div className="flex-1 space-y-5 p-4 sm:p-5">
+        <div className="flex items-start gap-3 sm:gap-4">
+          <span className="sm:hidden"><ProgrammeIcon programme={p.programme} size="md" /></span>
+          <span className="hidden sm:block"><ProgrammeIcon programme={p.programme} size="lg" /></span>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-col-reverse items-start gap-1.5 sm:flex-row sm:justify-between sm:gap-2">
+              <h2 className="min-w-0 text-[17px] font-semibold leading-snug text-slate-900 break-words">{p.name}</h2>
+              <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${STATE_STYLE[p.state]}`}>{PROJECT_STATE_LABELS[p.state]}</span>
+            </div>
+            <p className="mt-1.5 flex items-center gap-1.5 text-[13px] text-slate-600">
+              <IconMapPin size={15} className="shrink-0 text-brand" />
+              <span className="truncate">{p.location}</span>
+            </p>
+            <p className="mt-0.5 text-xs text-slate-500">
+              {p.programme} · ends {formatDate(p.endDate)}
+            </p>
+          </div>
+        </div>
 
-        <div className="space-y-3 border-t p-3">
+        <ProgressBar completed={p.completedCount} total={p.milestoneCount} atRisk={p.atRiskCount} muted={archived || p.state === "ON_HOLD"} />
+      </div>
+
+      <CardMenu
+        label={p.name}
+        footer={
+          <div className="flex min-w-0 items-center gap-3 text-[13px] text-slate-700">
+            {p.donors.length === 0 ? (
+              <span className="font-medium text-amber-800">No donor linked yet</span>
+            ) : (
+              <span className="flex min-w-0 items-center gap-2" title={p.donors.map((d) => d.donor.name).join(", ")}>
+                <Avatar name={p.donors[0].donor.name} size="sm" />
+                <span className="truncate">{p.donors[0].donor.name.replace(/\s*\(fictional\)$/i, "")}</span>
+                {p.donors.length > 1 && <span className="shrink-0 rounded-full bg-slate-100 px-1.5 text-[11px] text-slate-600">+{p.donors.length - 1}</span>}
+              </span>
+            )}
+            <span className="h-5 w-px shrink-0 bg-slate-200" aria-hidden="true" />
+            <span className="flex min-w-0 shrink-0 items-center gap-1.5">
+              <IconUser size={16} className="shrink-0 text-slate-400" />
+              <span className="truncate">{displayName(p.operationsManager.name)}</span>
+            </span>
+          </div>
+        }
+      >
+        <div className="space-y-3 p-4">
           <p className="text-xs text-muted-foreground">
-            {formatDate(p.startDate)} to {formatDate(p.endDate)}
+            {plural(p.updateCount, "progress update")} · {formatDate(p.startDate)} to {formatDate(p.endDate)}
             {p.milestoneCount === 0 ? " · the Operations Manager adds milestones" : ""}
             {archived ? " · archived projects are read-only" : ""}
           </p>
@@ -103,7 +134,7 @@ export function ProjectCard({ p, donors, opsManagers, hrefAfter }: Props) {
             )}
           </div>
         </div>
-      </details>
+      </CardMenu>
     </li>
   );
 }

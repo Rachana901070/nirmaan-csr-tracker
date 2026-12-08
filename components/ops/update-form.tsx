@@ -31,7 +31,7 @@ type Props = {
 };
 
 const inputClass =
-  "w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10";
+  "w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-base shadow-sm outline-none transition-colors focus:border-brand focus:ring-2 focus:ring-brand/15";
 
 export function UpdateForm({ milestoneId, milestoneTitle, currentStatus, latestEntryId, aiEnabled = false }: Props) {
   const router = useRouter();
