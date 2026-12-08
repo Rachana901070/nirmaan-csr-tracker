@@ -33,7 +33,7 @@ export function NewProjectForm({ opsManagers }: { opsManagers: { id: string; nam
       return setMsg({ kind: "error", text: data.error ?? "Could not create the project." });
     }
     setForm(EMPTY);
-    setMsg({ kind: "ok", text: `Created "${data.project.name}". Now link its donors below.` });
+    setMsg({ kind: "ok", text: `Created "${data.project.name}". Open it in the list below to link donors.` });
     router.refresh();
   }
 
