@@ -6,6 +6,8 @@ import { AppHeader } from "@/components/app-header";
 import { MilestoneCard } from "@/components/ops/milestone-card";
 import { StatusBadge } from "@/components/status-badge";
 import { formatDateTime } from "@/lib/freshness";
+import Link from "next/link";
+import { db } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +21,11 @@ export default async function OpsHome({ searchParams }: PageProps<"/ops">) {
   const later = open.filter((r) => !r.freshness.isOverdue && !r.freshness.isDueSoon);
   const completed = rows.filter((r) => r.latest?.status === "COMPLETED");
   const projectCount = new Set(rows.map((r) => r.project.id)).size;
+  const myProjects = await db.project.findMany({
+    where: { operationsManagerId: user.id },
+    orderBy: { name: "asc" },
+    select: { id: true, name: true, _count: { select: { milestones: true } } },
+  });
   const { saved } = await searchParams;
   const justSaved = typeof saved === "string" ? rows.find((r) => r.milestone.id === saved) : undefined;
 
@@ -46,7 +53,7 @@ export default async function OpsHome({ searchParams }: PageProps<"/ops">) {
 
         {rows.length === 0 && (
           <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">
-            No milestones yet. Once Partnerships assigns you a project, add its milestones here.
+            No milestones yet. Open a project below to add its milestones.
           </p>
         )}
 
@@ -81,6 +88,23 @@ export default async function OpsHome({ searchParams }: PageProps<"/ops">) {
               ))}
             </div>
           </details>
+        )}
+        {myProjects.length > 0 && (
+          <section className="space-y-2" aria-labelledby="manage">
+            <h2 id="manage" className="text-sm font-semibold">
+              Manage milestones
+            </h2>
+            <ul className="divide-y rounded-xl border bg-white text-sm">
+              {myProjects.map((p) => (
+                <li key={p.id}>
+                  <Link href={`/ops/projects/${p.id}`} className="flex items-center justify-between gap-2 px-4 py-3">
+                    <span className="min-w-0 truncate">{p.name}</span>
+                    <span className="shrink-0 text-xs text-muted-foreground">{p._count.milestones} milestones ›</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
       </main>
     </>

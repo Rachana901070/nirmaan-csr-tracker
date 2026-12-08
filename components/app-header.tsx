@@ -9,6 +9,7 @@ const NAV: Record<CurrentUser["role"], { href: string; label: string }[]> = {
   PARTNERSHIPS: [
     { href: "/status", label: "Status" },
     { href: "/partnerships", label: "Donor updates" },
+    { href: "/partnerships/projects", label: "Projects" },
   ],
   VIEWER: [],
 };
