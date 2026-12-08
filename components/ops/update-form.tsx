@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { progressUpdateSchema, fieldErrorsOf, STATUS_LABELS, type FieldErrors } from "@/lib/validation";
 import { MilestoneStatus } from "@/generated/prisma/enums";
 import { newRequestId } from "@/lib/request-id";
+import type { SuggestResult } from "@/lib/ai/suggest";
 
 const STATUS_ORDER: MilestoneStatus[] = ["NOT_STARTED", "ON_TRACK", "AT_RISK", "DELAYED", "COMPLETED"];
 
@@ -25,12 +26,14 @@ type Props = {
   currentStatus: MilestoneStatus | null;
   /** The latest entry, if any, so it can be corrected (S1, E2). */
   latestEntryId: string | null;
+  /** AI2 switch (config.ai.enabled). Off -> no quick-note box; the form is exactly as in W1. */
+  aiEnabled?: boolean;
 };
 
 const inputClass =
   "w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10";
 
-export function UpdateForm({ milestoneId, milestoneTitle, currentStatus, latestEntryId }: Props) {
+export function UpdateForm({ milestoneId, milestoneTitle, currentStatus, latestEntryId, aiEnabled = false }: Props) {
   const router = useRouter();
   // One ID per form; reused if the user retries after an error, so a retry can never save twice (E1).
   const [requestId] = useState(newRequestId);
@@ -43,6 +46,60 @@ export function UpdateForm({ milestoneId, milestoneTitle, currentStatus, latestE
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  // AI2 state: the quick note, the suggestion that was filled in, and its run-log id.
+  const [quickNote, setQuickNote] = useState("");
+  const [suggesting, setSuggesting] = useState(false);
+  const [ai, setAi] = useState<SuggestResult | null>(null);
+  const [aiError, setAiError] = useState<string | null>(null);
+  const suggested = ai?.status === "SUCCESS" ? ai.suggestion : null;
+
+  async function suggest() {
+    if (suggesting || !quickNote.trim()) return;
+    setSuggesting(true);
+    setAiError(null);
+    if (suggested && ai) void fetch(`/api/milestones/${milestoneId}/suggest/discard`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ runId: ai.runId }) });
+    try {
+      const res = await fetch(`/api/milestones/${milestoneId}/suggest`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ quickNote }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setAiError(data.error ?? "Could not get suggestions. Fill in the form as usual.");
+        setAi(null);
+        return;
+      }
+      const result = data as SuggestResult;
+      setAi(result);
+      if (result.status === "SUCCESS" && result.suggestion) {
+        setStatus(result.suggestion.status);
+        setNote(result.suggestion.note);
+        setActivitiesDone(result.suggestion.activitiesDone ?? "");
+        setExpectedCompletionDate(result.suggestion.expectedCompletionDate ?? "");
+        setErrors({});
+      }
+    } catch {
+      setAiError("No connection. Fill in the form as usual.");
+    } finally {
+      setSuggesting(false);
+    }
+  }
+
+  function clearSuggestion() {
+    if (ai) void fetch(`/api/milestones/${milestoneId}/suggest/discard`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ runId: ai.runId }) });
+    setAi(null);
+    setStatus(currentStatus);
+    setNote("");
+    setActivitiesDone("");
+    setExpectedCompletionDate("");
+  }
+
+  /** "Suggested" tag while a field still holds the AI value; it disappears once the person changes it. */
+  const tag = (isSame: boolean) =>
+    suggested && isSame ? (
+      <span className="ml-2 rounded bg-violet-50 px-1.5 py-0.5 text-[11px] font-medium text-violet-900">Suggested</span>
+    ) : null;
 
   const showDate = status === "DELAYED" || status === "AT_RISK";
 
@@ -58,6 +115,7 @@ export function UpdateForm({ milestoneId, milestoneTitle, currentStatus, latestE
       activitiesDone,
       expectedCompletionDate: showDate ? expectedCompletionDate : "",
       ...(isCorrection && latestEntryId ? { correctsId: latestEntryId, correctionReason } : {}),
+      ...(suggested && ai ? { aiRunId: ai.runId } : {}),
     };
 
     const check = progressUpdateSchema.safeParse(payload);
@@ -97,8 +155,43 @@ export function UpdateForm({ milestoneId, milestoneTitle, currentStatus, latestE
 
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-6" aria-label={`Update ${milestoneTitle}`}>
+      {aiEnabled && (
+        <section aria-label="Quick note" className="space-y-2 rounded-xl border border-violet-200 bg-violet-50/50 p-3">
+          <label htmlFor="quickNote" className="block text-sm font-semibold">
+            In a hurry? Type a quick note <span className="font-normal text-muted-foreground">(optional)</span>
+          </label>
+          <textarea
+            id="quickNote"
+            rows={2}
+            value={quickNote}
+            onChange={(e) => setQuickNote(e.target.value)}
+            placeholder="e.g. cement late again, 2 of 5 blocks done, should finish by 30 dec"
+            className={inputClass}
+          />
+          <Button type="button" variant="outline" className="w-full" disabled={suggesting || !quickNote.trim()} onClick={suggest}>
+            {suggesting ? "AI is suggesting… (up to 20 s)" : suggested ? "Suggest again" : "Fill the form from my note (AI)"}
+          </Button>
+          {aiError && <p role="alert" className="text-sm text-red-800">{aiError}</p>}
+          {ai && (
+            <div role="status" className={`rounded-lg p-2 text-sm ${suggested ? "bg-white text-violet-950" : "bg-amber-50 text-amber-950"}`}>
+              <p>{ai.message}</p>
+              {[...ai.problems, ...ai.adjustments].map((p) => (
+                <p key={p} className="mt-1 text-xs">
+                  • {p}
+                </p>
+              ))}
+              {suggested && (
+                <button type="button" onClick={clearSuggestion} className="mt-1 text-xs underline underline-offset-4">
+                  Clear suggestions
+                </button>
+              )}
+            </div>
+          )}
+        </section>
+      )}
+
       <fieldset>
-        <legend className="mb-2 text-sm font-semibold">Status</legend>
+        <legend className="mb-2 text-sm font-semibold">Status{tag(status === suggested?.status)}</legend>
         <div role="radiogroup" className="grid grid-cols-2 gap-2">
           {STATUS_ORDER.map((s) => {
             const selected = status === s;
@@ -126,6 +219,7 @@ export function UpdateForm({ milestoneId, milestoneTitle, currentStatus, latestE
         <div>
           <label htmlFor="expectedCompletionDate" className="mb-1 block text-sm font-semibold">
             Expected completion date{status === "DELAYED" ? "" : " (optional)"}
+            {tag(!!expectedCompletionDate && expectedCompletionDate === (suggested?.expectedCompletionDate ?? ""))}
           </label>
           <input
             id="expectedCompletionDate"
@@ -142,7 +236,7 @@ export function UpdateForm({ milestoneId, milestoneTitle, currentStatus, latestE
 
       <div>
         <label htmlFor="note" className="mb-1 block text-sm font-semibold">
-          What changed?
+          What changed?{tag(note === suggested?.note)}
         </label>
         <textarea
           id="note"
@@ -163,6 +257,7 @@ export function UpdateForm({ milestoneId, milestoneTitle, currentStatus, latestE
       <div>
         <label htmlFor="activitiesDone" className="mb-1 block text-sm font-semibold">
           Activities done <span className="font-normal text-muted-foreground">(optional)</span>
+          {tag(!!activitiesDone && activitiesDone === (suggested?.activitiesDone ?? ""))}
         </label>
         <textarea
           id="activitiesDone"

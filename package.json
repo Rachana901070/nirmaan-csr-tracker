@@ -16,7 +16,8 @@
     "check:donor-update": "tsx scripts/check-donor-update.ts",
     "check:review": "tsx scripts/check-review.ts",
     "check:ai": "tsx scripts/check-ai.ts",
-    "check:alerts": "tsx scripts/check-alerts.ts"
+    "check:alerts": "tsx scripts/check-alerts.ts",
+    "check:ai2": "tsx scripts/check-ai2.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

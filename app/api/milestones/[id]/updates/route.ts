@@ -1,4 +1,3 @@
-import { alertProgressUpdate } from "@/lib/alerts";
 // POST /api/milestones/:id/updates: save a new progress update (plan T8, workflow W1).
 // Rules: assigned Operations Manager only (Step 4, E10); Step 4 validation; server sets time and author;
 // a repeated requestId returns the first save instead of a duplicate (E1, TC4); append-only (S1).
@@ -6,6 +5,8 @@ import { db } from "@/lib/db";
 import { apiError, requireMilestoneWriter, requireUser } from "@/lib/access";
 import { parseJson, progressUpdateSchema, toDbDate, ValidationError } from "@/lib/validation";
 import { Prisma } from "@/generated/prisma/client";
+import { alertProgressUpdate } from "@/lib/alerts";
+import { recordSuggestionOutcome } from "@/lib/ai/suggest-outcome";
 
 export async function POST(request: Request, ctx: RouteContext<"/api/milestones/[id]/updates">) {
   try {
@@ -44,6 +45,10 @@ export async function POST(request: Request, ctx: RouteContext<"/api/milestones/
         },
       });
       await alertProgressUpdate(update.id); // T17: tell Partnerships; never fails the save
+      // T18: this update started from an AI suggestion -> mark it, and log kept or edited (TC22).
+      if (input.aiRunId && (await recordSuggestionOutcome(user.id, input.aiRunId, input).catch(() => false))) {
+        await db.progressUpdate.update({ where: { id: update.id }, data: { aiAssisted: true } });
+      }
       return Response.json({ ok: true, duplicate: false, update }, { status: 201 });
     } catch (error) {
       // Two identical requests arrived at the same moment: the unique index kept one; return it.

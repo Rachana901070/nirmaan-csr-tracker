@@ -1,4 +1,3 @@
-
 // Progress update rules (Step 4 validation, Step 9 safeguards E1 and E2).
 // The server sets recordedAt and recordedById; anything like that sent by the browser is dropped,
 // because z.object() strips keys it doesn't know.
@@ -16,6 +15,8 @@ export const progressUpdateSchema = z
     // E2: a correction points to the entry it corrects and must say why.
     correctsId: idSchema.optional(),
     correctionReason: optionalText("Correction reason", 500),
+    // AI2: the suggestion this form used, if any (outcome is logged; nothing else changes).
+    aiRunId: idSchema.optional(),
   })
   .superRefine((data, ctx) => {
     if (data.status === "DELAYED" && !data.expectedCompletionDate) {
@@ -26,8 +27,16 @@ export const progressUpdateSchema = z
       });
     }
     if (data.correctsId && !data.correctionReason) {
-      ctx.addIssue({ code: "custom", path: ["correctionReason"], message: "Say why you are correcting the earlier entry." });
+      ctx.addIssue({
+        code: "custom",
+        path: ["correctionReason"],
+        message: "Say why you are correcting the earlier entry.",
+      });
     }
   });
 
 export type ProgressUpdateInput = z.infer<typeof progressUpdateSchema>;
+
+/** AI2: the quick note sent for suggestions. */
+export const suggestRequestSchema = z.object({ quickNote: requiredText("A quick note", 500) });
+export const suggestDiscardSchema = z.object({ runId: idSchema });

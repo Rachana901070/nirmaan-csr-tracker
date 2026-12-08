@@ -1,3 +1,4 @@
+import { config } from "@/lib/config";
 // Update screen for one milestone (plan T8). Only the project's assigned Operations Manager gets here.
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -77,6 +78,7 @@ export default async function MilestoneUpdatePage({ params }: PageProps<"/ops/mi
           milestoneTitle={milestone.title}
           currentStatus={latest?.status ?? null}
           latestEntryId={latest?.id ?? null}
+          aiEnabled={config.ai.enabled}
         />
       </main>
     </>
