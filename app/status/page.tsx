@@ -1,3 +1,4 @@
+import Link from "next/link";
 
  // Status view (plan T9, workflow W4) for Partnerships and Leadership: the latest status of every
 // milestone, with when and by whom it was recorded. Filters: donor and project.
@@ -156,6 +157,9 @@ function MilestoneRow({ row, now }: { row: MilestoneStatusRow; now: Date }) {
       ) : (
         <p className="text-xs text-muted-foreground">No update yet</p>
       )}
+      <Link href={`/milestones/${milestone.id}/history`} className="inline-block py-1 text-xs underline underline-offset-4">
+        History ›
+      </Link>
     </li>
   );
 }

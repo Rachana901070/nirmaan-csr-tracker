@@ -71,6 +71,9 @@ export default async function MilestoneUpdatePage({ params }: PageProps<"/ops/mi
           ) : (
             <p className="mt-2 text-muted-foreground">No update yet.</p>
           )}
+          <Link href={`/milestones/${milestone.id}/history`} className="mt-2 inline-block py-1 text-xs underline underline-offset-4">
+            Full history ›
+          </Link>
         </section>
 
         <UpdateForm
