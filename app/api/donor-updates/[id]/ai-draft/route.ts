@@ -1,4 +1,4 @@
-// POST /api/donor-updates/:id/ai-draft { version }: ask Gemini for a narrative draft (AI1, plan T14).
+// POST /api/donor-updates/:id/ai-draft { version }: ask AI for a narrative draft (AI1, plan T14).
 // Partnerships only. Always answers 200 with a status; a failed or switched-off run never changes the update.
 import { apiError, requireUser } from "@/lib/access";
 import { parseJson, versionSchema } from "@/lib/validation";

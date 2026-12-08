@@ -22,7 +22,7 @@ const ACTION_LABELS: Record<string, string> = {
   approve: "Approved",
   regenerate: "Rebuilt from the latest record",
   mark_sent: "Marked as sent",
-  ai_draft_used: "Gemini's draft used (needs approval)",
+  ai_draft_used: "AI's draft used (needs approval)",
 };
 
 export default async function DonorUpdatePage({ params }: PageProps<"/partnerships/donor-updates/[id]">) {
@@ -90,7 +90,7 @@ export default async function DonorUpdatePage({ params }: PageProps<"/partnershi
           <h1 className="text-xl font-semibold leading-snug">{du.title}</h1>
           {du.aiDrafted && (
             <p className="w-fit rounded-full bg-violet-50 px-2.5 py-1 text-xs font-medium text-violet-900">
-              Wording drafted with Gemini from the recorded entries
+              Wording drafted with AI from the recorded entries
             </p>
           )}
           <p className="text-sm text-muted-foreground">

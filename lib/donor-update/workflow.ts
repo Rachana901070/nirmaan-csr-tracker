@@ -54,7 +54,7 @@ export async function editDonorUpdate(user: CurrentUser, id: string, input: Dono
       ...(backToDraft ? { status: "DRAFT", approvedById: null, approvedAt: null } : {}),
     });
     await audit(tx, user, id, backToDraft ? "edit_returned_to_draft" : "edit", statusOf(du.status), statusOf(updated.status));
-    // TC22: Gemini's draft was used and now its wording has been changed.
+    // TC22: AI's draft was used and now its wording has been changed.
     if (du.aiDrafted) {
       await tx.aiRun.updateMany({
         where: { donorUpdateId: id, feature: "DONOR_NARRATIVE", outcome: "KEPT" },
@@ -120,16 +120,16 @@ export async function regenerateDonorUpdate(user: CurrentUser, id: string, versi
   });
 }
 
-/** AI1: put Gemini's checked draft in place of the current text. Still a Draft that needs approval (D6). */
+/** AI1: put AI's checked draft in place of the current text. Still a Draft that needs approval (D6). */
 export async function applyAiDraft(user: CurrentUser, id: string, input: { version: number; runId: string }) {
   return db.$transaction(async (tx) => {
     const du = await load(tx, id);
     if (du.status === "SENT") throw new ConflictError("This update was already sent and can't be changed.");
     checkVersion(du, input.version);
     const run = await tx.aiRun.findUnique({ where: { id: input.runId } });
-    if (!run || run.donorUpdateId !== id || run.feature !== "DONOR_NARRATIVE") throw new AccessError(404, "Gemini draft not found.");
-    if (run.status !== "SUCCESS") throw new ConflictError("This Gemini draft failed its checks and can't be used.");
-    if (run.outcome) throw new ConflictError("This Gemini draft was already used or discarded. Ask Gemini for a new one.");
+    if (!run || run.donorUpdateId !== id || run.feature !== "DONOR_NARRATIVE") throw new AccessError(404, "AI draft not found.");
+    if (run.status !== "SUCCESS") throw new ConflictError("This AI draft failed its checks and can't be used.");
+    if (run.outcome) throw new ConflictError("This AI draft was already used or discarded. Ask AI for a new one.");
     const output = run.output as { body: string; sourceIds: string[] };
 
     // The draft was written from the record as it was at run time: link exactly those entries.
@@ -143,7 +143,7 @@ export async function applyAiDraft(user: CurrentUser, id: string, input: { versi
       approvedAt: null,
       generatedAt: run.createdAt,
     });
-    // Any earlier Gemini draft that was in use is now replaced.
+    // Any earlier AI draft that was in use is now replaced.
     await tx.aiRun.updateMany({
       where: { donorUpdateId: id, feature: "DONOR_NARRATIVE", outcome: "KEPT" },
       data: { outcome: "DISCARDED", outcomeAt: new Date() },
@@ -154,7 +154,7 @@ export async function applyAiDraft(user: CurrentUser, id: string, input: { versi
   });
 }
 
-/** AI1: the person closed Gemini's draft without using it (TC22). */
+/** AI1: the person closed AI's draft without using it (TC22). */
 export async function discardAiDraft(id: string, runId: string) {
   const res = await db.aiRun.updateMany({
     where: { id: runId, donorUpdateId: id, feature: "DONOR_NARRATIVE", outcome: null },

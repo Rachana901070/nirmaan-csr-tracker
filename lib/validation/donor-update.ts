@@ -27,6 +27,6 @@ export const markSentSchema = versionSchema.extend({
 export type DonorUpdateEditInput = z.infer<typeof donorUpdateEditSchema>;
 export type MarkSentInput = z.infer<typeof markSentSchema>;
 
-/** AI1: use or discard one Gemini draft. */
+/** AI1: use or discard one AI draft. */
 export const aiDraftUseSchema = versionSchema.extend({ runId: idSchema });
 export const aiDraftDiscardSchema = z.object({ runId: idSchema });

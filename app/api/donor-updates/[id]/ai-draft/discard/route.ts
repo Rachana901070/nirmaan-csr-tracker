@@ -1,4 +1,4 @@
-// POST /api/donor-updates/:id/ai-draft/discard { runId }: record that Gemini's draft was not used (TC22).
+// POST /api/donor-updates/:id/ai-draft/discard { runId }: record that AI's draft was not used (TC22).
 import { apiError, requireUser } from "@/lib/access";
 import { aiDraftDiscardSchema, parseJson } from "@/lib/validation";
 import { discardAiDraft } from "@/lib/donor-update/workflow";

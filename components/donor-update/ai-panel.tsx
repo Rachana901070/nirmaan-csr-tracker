@@ -1,7 +1,7 @@
 "use client";
 
 // AI1 panel on the review screen (plan T15). One call per press; the button is disabled while it runs (E17).
-// Gemini's draft is shown next to the template text with the facts each sentence cites. Nothing changes
+// AI's draft is shown next to the template text with the facts each sentence cites. Nothing changes
 // until the person presses "Use this draft", and the update still needs approving after that (D6).
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -19,8 +19,8 @@ export function AiPanel({ id, version, status, enabled, dirty }: Props) {
 
   if (!enabled) {
     return (
-      <section className="rounded-xl border border-dashed bg-white p-4 text-sm text-muted-foreground" aria-label="Gemini drafting">
-        Gemini drafting is switched off. The template draft is used.
+      <section className="rounded-xl border border-dashed bg-white p-4 text-sm text-muted-foreground" aria-label="AI drafting">
+        AI drafting is switched off. The template draft is used.
       </section>
     );
   }
@@ -57,7 +57,7 @@ export function AiPanel({ id, version, status, enabled, dirty }: Props) {
         setError(r.data.error ?? "Something went wrong.");
         return;
       }
-      sessionStorage.setItem(`donor-update-flash-${id}`, "Gemini's draft is now the update text. Read it through, then approve it.");
+      sessionStorage.setItem(`donor-update-flash-${id}`, "AI's draft is now the update text. Read it through, then approve it.");
       router.refresh();
     } catch {
       setError("No connection. Try again.");
@@ -75,17 +75,17 @@ export function AiPanel({ id, version, status, enabled, dirty }: Props) {
   const tone = result?.status === "SUCCESS" ? "bg-emerald-50 text-emerald-900" : "bg-amber-50 text-amber-950";
 
   return (
-    <section className="space-y-3 rounded-xl border bg-white p-4" aria-label="Gemini drafting">
+    <section className="space-y-3 rounded-xl border bg-white p-4" aria-label="AI drafting">
       <div>
-        <h2 className="font-semibold">Draft the wording with Gemini</h2>
+        <h2 className="font-semibold">Draft the wording with AI</h2>
         <p className="text-xs text-muted-foreground">
-          Gemini rewrites the update as a narrative using only the recorded entries. Each sentence must cite its facts, and any
+          AI rewrites the update as a narrative using only the recorded entries. Each sentence must cite its facts, and any
           number or date not in those facts is rejected. You still review and approve it.
         </p>
       </div>
 
       <Button variant="outline" className="w-full" disabled={busy !== null || dirty} onClick={draft}>
-        {busy === "draft" ? "Gemini is drafting… (up to 20 s)" : dirty ? "Save your edits first" : result ? "Ask Gemini again" : "Draft with Gemini"}
+        {busy === "draft" ? "AI is drafting… (up to 20 s)" : dirty ? "Save your edits first" : result ? "Ask AI again" : "Draft with AI"}
       </Button>
 
       {error && (
@@ -125,7 +125,7 @@ export function AiPanel({ id, version, status, enabled, dirty }: Props) {
           )}
 
           <details className="text-xs">
-            <summary className="cursor-pointer text-muted-foreground">Facts sent to Gemini ({result.facts.length})</summary>
+            <summary className="cursor-pointer text-muted-foreground">Facts sent to AI ({result.facts.length})</summary>
             <ul className="mt-2 space-y-1">
               {result.facts.map((f) => (
                 <li key={f.id}>

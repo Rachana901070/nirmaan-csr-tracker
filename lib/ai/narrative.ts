@@ -1,4 +1,4 @@
-// AI1: Gemini drafts the donor-update narrative (plan T14, Step 5).
+// AI1: AI drafts the donor-update narrative (plan T14, Step 5).
 // Flow: fact sheet -> one model call -> deterministic checks -> run log row -> result for the review screen.
 // The template draft stays in place unless the person presses "Use this draft" (applyAiDraft).
 // Fallback to the template (no change to the update) when: switch off (TC18), timeout (TC19),
@@ -41,7 +41,7 @@ export async function runNarrative(user: CurrentUser, donorUpdateId: string, ver
   // TC18: switch off -> no call, template stays, no error shown.
   if (!config.ai.enabled) {
     const run = await db.aiRun.create({ data: { ...base, status: "DISABLED" } });
-    return { runId: run.id, status: "DISABLED", message: `Gemini drafting is switched off. ${KEEP}`, facts: sheet.facts, sentences: [], body: null };
+    return { runId: run.id, status: "DISABLED", message: `AI drafting is switched off. ${KEEP}`, facts: sheet.facts, sentences: [], body: null };
   }
 
   const started = Date.now();
@@ -60,7 +60,7 @@ export async function runNarrative(user: CurrentUser, donorUpdateId: string, ver
         errorMessage: result.error,
       },
     });
-    const message = result.kind === "TIMEOUT" ? `Gemini took too long to reply. ${KEEP}` : `Gemini couldn't draft this time (${result.error}) ${KEEP}`;
+    const message = result.kind === "TIMEOUT" ? `AI took too long to reply. ${KEEP}` : `AI couldn't draft this time (${result.error}) ${KEEP}`;
     return { runId: run.id, status: result.kind, message, facts: sheet.facts, sentences: [], body: null };
   }
 
@@ -83,9 +83,9 @@ export async function runNarrative(user: CurrentUser, donorUpdateId: string, ver
     runId: run.id,
     status,
     message: checked.passed
-      ? "Gemini's draft passed the checks. Read it, then use it or discard it."
+      ? "AI's draft passed the checks. Read it, then use it or discard it."
       : checked.sentences.length === 0
-        ? `Gemini returned no sentences. ${KEEP}`
+        ? `AI returned no sentences. ${KEEP}`
         : `${failed} of ${checked.sentences.length} sentences failed the checks, so this draft can't be used. ${KEEP}`,
     facts: sheet.facts,
     sentences: checked.sentences,

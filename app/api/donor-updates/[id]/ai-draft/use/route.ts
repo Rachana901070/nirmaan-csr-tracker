@@ -1,4 +1,4 @@
-// POST /api/donor-updates/:id/ai-draft/use { version, runId }: replace the text with Gemini's checked draft.
+// POST /api/donor-updates/:id/ai-draft/use { version, runId }: replace the text with AI's checked draft.
 import { apiError, requireUser } from "@/lib/access";
 import { aiDraftUseSchema, parseJson } from "@/lib/validation";
 import { applyAiDraft } from "@/lib/donor-update/workflow";
