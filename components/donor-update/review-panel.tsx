@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import type { DonorUpdateStatus } from "@/generated/prisma/enums";
+import { AiPanel } from "./ai-panel";
 
 type Props = {
   id: string;
@@ -16,9 +17,10 @@ type Props = {
   body: string;
   newerUpdates: number;
   defaultRecipient: string;
+  aiEnabled: boolean;
 };
 
-export function ReviewPanel({ id, status, version, title: initialTitle, body: initialBody, newerUpdates, defaultRecipient }: Props) {
+export function ReviewPanel({ id, status, version, title: initialTitle, body: initialBody, newerUpdates, defaultRecipient, aiEnabled }: Props) {
   const router = useRouter();
   const [title, setTitle] = useState(initialTitle);
   const [body, setBody] = useState(initialBody);
@@ -103,6 +105,8 @@ export function ReviewPanel({ id, status, version, title: initialTitle, body: in
           )}
         </div>
       )}
+
+      {!locked && <AiPanel id={id} version={version} status={status} enabled={aiEnabled} dirty={dirty} />}
 
       {!locked && (
         <section className="space-y-2 rounded-xl border bg-white p-4" aria-label="Edit wording">

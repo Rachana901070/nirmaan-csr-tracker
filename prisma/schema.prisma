@@ -64,6 +64,12 @@ enum AiRunStatus {
   DISABLED
 }
 
+// TC22: what the person did with an AI draft.
+enum AiOutcome {
+  KEPT // used as-is
+  EDITED // used, then the wording was changed before approval
+  DISCARDED // closed without using it
+}
 // ---------- People ----------
 
 model User {
@@ -263,8 +269,11 @@ model AiRun {
   latencyMs     Int?
   inputTokens   Int?
   outputTokens  Int?
-  output        Json?
+  input         Json? // the fact sheet sent to the model (no donor contact details, no beneficiary data)
+  output        Json? // model sentences, check results, rendered text, source ids
   errorMessage  String?
+  outcome       AiOutcome?
+  outcomeAt     DateTime?
   userId        String?
   user          User?        @relation(fields: [userId], references: [id])
   donorUpdateId String?

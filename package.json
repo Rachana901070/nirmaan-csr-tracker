@@ -14,10 +14,13 @@
     "check:validation": "tsx scripts/check-validation.ts",
     "check:status": "tsx scripts/check-status.ts",
     "check:donor-update": "tsx scripts/check-donor-update.ts",
-    "check:review": "tsx scripts/check-review.ts"
+    "check:review": "tsx scripts/check-review.ts",
+    "check:ai": "tsx scripts/check-ai.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.18.0",
     "@base-ui/react": "^1.9.0",
+    "@google/genai": "^2.32.0",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "class-variance-authority": "^0.7.1",

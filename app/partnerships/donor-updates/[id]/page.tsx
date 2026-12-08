@@ -6,6 +6,7 @@ import { requirePageUser } from "@/lib/access";
 import { formatDate, formatDateTime } from "@/lib/freshness";
 import { STATUS_LABELS } from "@/lib/validation/common";
 import { newerUpdatesSince } from "@/lib/donor-update/workflow";
+import { config } from "@/lib/config";
 import { AppHeader } from "@/components/app-header";
 import { DonorUpdateBody } from "@/components/donor-update/donor-update-body";
 import { ReviewPanel } from "@/components/donor-update/review-panel";
@@ -21,6 +22,7 @@ const ACTION_LABELS: Record<string, string> = {
   approve: "Approved",
   regenerate: "Rebuilt from the latest record",
   mark_sent: "Marked as sent",
+  ai_draft_used: "Gemini's draft used (needs approval)",
 };
 
 export default async function DonorUpdatePage({ params }: PageProps<"/partnerships/donor-updates/[id]">) {
@@ -86,6 +88,11 @@ export default async function DonorUpdatePage({ params }: PageProps<"/partnershi
             ))}
           </ol>
           <h1 className="text-xl font-semibold leading-snug">{du.title}</h1>
+          {du.aiDrafted && (
+            <p className="w-fit rounded-full bg-violet-50 px-2.5 py-1 text-xs font-medium text-violet-900">
+              Wording drafted with Gemini from the recorded entries
+            </p>
+          )}
           <p className="text-sm text-muted-foreground">
             {du.donor.name} · {formatDate(du.periodStart)} to {formatDate(du.periodEnd)} · built {formatDateTime(du.generatedAt)}
             {du.approvedBy && du.approvedAt ? ` · approved by ${du.approvedBy.name}, ${formatDateTime(du.approvedAt)}` : ""}
@@ -110,6 +117,7 @@ export default async function DonorUpdatePage({ params }: PageProps<"/partnershi
               body={du.body}
               newerUpdates={newer}
               defaultRecipient={du.sentTo ?? du.donor.contactEmail}
+              aiEnabled={config.ai.enabled}
             />
           </div>
         </div>
