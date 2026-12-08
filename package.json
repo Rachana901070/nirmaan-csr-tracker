@@ -13,7 +13,8 @@
     "db:seed": "prisma db seed",
     "check:validation": "tsx scripts/check-validation.ts",
     "check:status": "tsx scripts/check-status.ts",
-    "check:donor-update": "tsx scripts/check-donor-update.ts"
+    "check:donor-update": "tsx scripts/check-donor-update.ts",
+    "check:review": "tsx scripts/check-review.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

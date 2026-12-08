@@ -1,6 +1,6 @@
 // Donor update rules (Step 4): which donor, which reporting period.
 import { z } from "zod";
-import { dateSchema } from "./common";
+import { dateSchema, requiredText } from "./common";
 
 export const donorUpdateCreateSchema = z
   .object({
@@ -11,3 +11,18 @@ export const donorUpdateCreateSchema = z
   .refine((d) => d.periodEnd >= d.periodStart, { path: ["periodEnd"], message: "Period end must be on or after the start." });
 
 export type DonorUpdateCreateInput = z.infer<typeof donorUpdateCreateSchema>;
+
+// Every change sends the version the screen was showing; an out-of-date screen is refused (Step 9, TC14).
+export const versionSchema = z.object({ version: z.coerce.number().int().min(1) });
+
+export const donorUpdateEditSchema = versionSchema.extend({
+  title: requiredText("Title", 300),
+  body: requiredText("The update text", 20000),
+});
+
+export const markSentSchema = versionSchema.extend({
+  sentTo: z.email({ error: "Enter the email address it was sent to." }),
+});
+
+export type DonorUpdateEditInput = z.infer<typeof donorUpdateEditSchema>;
+export type MarkSentInput = z.infer<typeof markSentSchema>;

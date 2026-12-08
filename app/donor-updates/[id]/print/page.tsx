@@ -1,0 +1,61 @@
+// Export page (T11, A2): a clean, printable donor update. Blocked until approved (TC10).
+// Header always shows donor and period, so the wrong donor's update is easy to spot (E11).
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { db } from "@/lib/db";
+import { requirePageUser } from "@/lib/access";
+import { formatDate, formatDateTime } from "@/lib/freshness";
+import { toPlainText } from "@/lib/donor-update/plain-text";
+import { DonorUpdateBody } from "@/components/donor-update/donor-update-body";
+import { CopyButton, PrintButton } from "@/components/donor-update/copy-button";
+
+export const dynamic = "force-dynamic";
+
+export default async function PrintPage({ params }: PageProps<"/donor-updates/[id]/print">) {
+  await requirePageUser("PARTNERSHIPS");
+  const { id } = await params;
+  const du = await db.donorUpdate.findUnique({
+    where: { id },
+    include: { donor: { select: { name: true } }, approvedBy: { select: { name: true } } },
+  });
+  if (!du) notFound();
+
+  if (du.status !== "APPROVED" && du.status !== "SENT") {
+    return (
+      <main className="mx-auto max-w-md space-y-3 p-6">
+        <h1 className="text-lg font-semibold">Approve before exporting</h1>
+        <p className="text-sm">Only an approved donor update can be exported. This one is still a {du.status.toLowerCase()}.</p>
+        <Link href={`/partnerships/donor-updates/${du.id}`} className="text-sm underline">
+          Back to review
+        </Link>
+      </main>
+    );
+  }
+
+  return (
+    <main className="mx-auto w-full max-w-3xl space-y-6 p-6 print:max-w-none print:p-0">
+      <div className="flex flex-wrap gap-2 print:hidden">
+        <PrintButton />
+        <CopyButton text={toPlainText(du.title, du.body)} />
+        <Link href={`/partnerships/donor-updates/${du.id}`} className="px-2 py-2 text-sm underline">
+          Back to review
+        </Link>
+      </div>
+
+      <header className="border-b pb-4">
+        <p className="text-xs uppercase tracking-wide text-slate-500">Donor update · {du.donor.name}</p>
+        <h1 className="mt-1 text-2xl font-semibold">{du.title}</h1>
+        <p className="mt-1 text-sm text-slate-600">
+          Reporting period {formatDate(du.periodStart)} to {formatDate(du.periodEnd)}
+        </p>
+      </header>
+
+      <DonorUpdateBody body={du.body} />
+
+      <footer className="border-t pt-3 text-xs text-slate-500">
+        Prepared from Nirmaan&apos;s project record. Approved {du.approvedAt ? formatDateTime(du.approvedAt) : ""}
+        {du.approvedBy ? ` by ${du.approvedBy.name}` : ""}. Demo build with fictional data.
+      </footer>
+    </main>
+  );
+}
