@@ -7,6 +7,7 @@ export * from "./progress-update";
 export * from "./milestone";
 export * from "./project";
 export * from "./project-donor";
+export * from "./donor-update";
 
 export type FieldErrors = Record<string, string[] | undefined>;
 
