@@ -1,0 +1,275 @@
+// Nirmaan CSR Tracker: data model (architecture Step 4 and Step 8 database plan)
+// Eleven entities plus an AI run log. All names here are for the demo; seed data is fictional.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------- Enums (A5: the five status values live in one place) ----------
+
+enum Role {
+  OPERATIONS_MANAGER
+  PARTNERSHIPS
+  VIEWER // leadership, read only
+}
+
+enum ProjectState {
+  ACTIVE
+  ON_HOLD
+  COMPLETED
+}
+
+enum MilestoneStatus {
+  NOT_STARTED
+  ON_TRACK
+  AT_RISK
+  DELAYED
+  COMPLETED
+}
+
+enum ReportingFrequency {
+  MONTHLY
+  QUARTERLY
+}
+
+enum DonorUpdateStatus {
+  DRAFT
+  REVIEWED
+  APPROVED
+  SENT
+}
+
+enum AlertType {
+  PROGRESS_UPDATE_ADDED
+  MILESTONE_OVERDUE
+  MILESTONE_STALE
+  DONOR_UPDATE_DUE
+}
+
+enum AiFeature {
+  DONOR_NARRATIVE
+  SUGGEST_UPDATE
+}
+
+enum AiRunStatus {
+  SUCCESS
+  FAILED_CHECKS
+  TIMEOUT
+  ERROR
+  DISABLED
+}
+
+// ---------- People ----------
+
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  role      Role
+  createdAt DateTime @default(now())
+
+  managedProjects      Project[]        @relation("ProjectOperationsManager")
+  progressUpdates      ProgressUpdate[]
+  createdDonorUpdates  DonorUpdate[]    @relation("DonorUpdateCreatedBy")
+  approvedDonorUpdates DonorUpdate[]    @relation("DonorUpdateApprovedBy")
+  auditLogs            AuditLog[]
+  alerts               Alert[]
+  aiRuns               AiRun[]
+}
+
+// ---------- Setup data (owned by Partnerships, A14) ----------
+
+model Project {
+  id                  String       @id @default(cuid())
+  name                String
+  programme           String
+  location            String
+  startDate           DateTime     @db.Date
+  endDate             DateTime     @db.Date
+  state               ProjectState @default(ACTIVE)
+  operationsManagerId String
+  operationsManager   User         @relation("ProjectOperationsManager", fields: [operationsManagerId], references: [id])
+  createdAt           DateTime     @default(now())
+  updatedAt           DateTime     @updatedAt
+
+  donors     ProjectDonor[]
+  milestones Milestone[]
+
+  @@index([operationsManagerId])
+}
+
+model Donor {
+  id            String   @id @default(cuid())
+  name          String
+  contactPerson String
+  contactEmail  String
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  projects     ProjectDonor[]
+  donorUpdates DonorUpdate[]
+}
+
+model ProjectDonor {
+  id                 String             @id @default(cuid())
+  projectId          String
+  donorId            String
+  reportingFrequency ReportingFrequency @default(QUARTERLY)
+  nextUpdateDue      DateTime?          @db.Date
+  createdAt          DateTime           @default(now())
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  donor   Donor   @relation(fields: [donorId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, donorId])
+  @@index([donorId])
+}
+
+// ---------- Field data (owned by Operations Managers, A14) ----------
+
+model Milestone {
+  id             String   @id @default(cuid())
+  projectId      String
+  title          String
+  sortOrder      Int      @default(0)
+  plannedDueDate DateTime @db.Date
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  project         Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  progressUpdates ProgressUpdate[]
+
+  @@index([projectId, sortOrder])
+}
+
+model ProgressUpdate {
+  id                     String          @id @default(cuid())
+  milestoneId            String
+  status                 MilestoneStatus
+  note                   String
+  activitiesDone         String?
+  expectedCompletionDate DateTime?       @db.Date
+  recordedById           String
+  recordedAt             DateTime        @default(now())
+  requestId              String          @unique
+  aiAssisted             Boolean         @default(false)
+
+  correctsId       String?
+  corrects         ProgressUpdate?  @relation("Correction", fields: [correctsId], references: [id])
+  correctedBy      ProgressUpdate[] @relation("Correction")
+  correctionReason String?
+
+  milestone  Milestone           @relation(fields: [milestoneId], references: [id], onDelete: Cascade)
+  recordedBy User                @relation(fields: [recordedById], references: [id])
+  usedIn     DonorUpdateSource[]
+  evidence   Evidence[]
+
+  @@index([milestoneId, recordedAt(sort: Desc)])
+}
+
+model Evidence {
+  id               String   @id @default(cuid())
+  progressUpdateId String
+  fileUrl          String
+  caption          String
+  uploadedAt       DateTime @default(now())
+
+  progressUpdate ProgressUpdate @relation(fields: [progressUpdateId], references: [id], onDelete: Cascade)
+}
+
+// ---------- Donor reporting (owned by Partnerships) ----------
+
+model DonorUpdate {
+  id          String            @id @default(cuid())
+  donorId     String
+  periodStart DateTime          @db.Date
+  periodEnd   DateTime          @db.Date
+  status      DonorUpdateStatus @default(DRAFT)
+  title       String
+  body        String
+  aiDrafted   Boolean           @default(false)
+  version     Int               @default(1)
+  generatedAt DateTime          @default(now())
+
+  createdById  String
+  createdBy    User      @relation("DonorUpdateCreatedBy", fields: [createdById], references: [id])
+  reviewedAt   DateTime?
+  approvedById String?
+  approvedBy   User?     @relation("DonorUpdateApprovedBy", fields: [approvedById], references: [id])
+  approvedAt   DateTime?
+  sentAt       DateTime?
+  sentTo       String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  donor   Donor               @relation(fields: [donorId], references: [id])
+  sources DonorUpdateSource[]
+  aiRuns  AiRun[]
+
+  @@index([donorId, createdAt(sort: Desc)])
+}
+
+model DonorUpdateSource {
+  donorUpdateId    String
+  progressUpdateId String
+
+  donorUpdate    DonorUpdate    @relation(fields: [donorUpdateId], references: [id], onDelete: Cascade)
+  progressUpdate ProgressUpdate @relation(fields: [progressUpdateId], references: [id])
+
+  @@id([donorUpdateId, progressUpdateId])
+  @@index([progressUpdateId])
+}
+
+// ---------- System records ----------
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actor      User?    @relation(fields: [actorId], references: [id])
+  entityType String
+  entityId   String
+  action     String
+  before     Json?
+  after      Json?
+  createdAt  DateTime @default(now())
+
+  @@index([entityType, entityId, createdAt])
+}
+
+model Alert {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type       AlertType
+  entityType String
+  entityId   String
+  message    String
+  createdAt  DateTime  @default(now())
+  readAt     DateTime?
+
+  @@index([userId, readAt])
+}
+
+model AiRun {
+  id            String       @id @default(cuid())
+  feature       AiFeature
+  model         String
+  status        AiRunStatus
+  latencyMs     Int?
+  inputTokens   Int?
+  outputTokens  Int?
+  output        Json?
+  errorMessage  String?
+  userId        String?
+  user          User?        @relation(fields: [userId], references: [id])
+  donorUpdateId String?
+  donorUpdate   DonorUpdate? @relation(fields: [donorUpdateId], references: [id], onDelete: SetNull)
+  createdAt     DateTime     @default(now())
+
+  @@index([feature, createdAt])
+}
