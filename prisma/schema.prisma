@@ -255,9 +255,12 @@ model Alert {
   entityType String
   entityId   String
   message    String
+  href       String? // where the alert leads in the app
+  dedupeKey  String // one alert per user per event, e.g. "stale:<milestoneId>:<latestUpdateId>"
   createdAt  DateTime  @default(now())
   readAt     DateTime?
 
+  @@unique([userId, dedupeKey])
   @@index([userId, readAt])
 }
 

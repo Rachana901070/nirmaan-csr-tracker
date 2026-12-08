@@ -1,3 +1,4 @@
+import { alertProgressUpdate } from "@/lib/alerts";
 // POST /api/milestones/:id/updates: save a new progress update (plan T8, workflow W1).
 // Rules: assigned Operations Manager only (Step 4, E10); Step 4 validation; server sets time and author;
 // a repeated requestId returns the first save instead of a duplicate (E1, TC4); append-only (S1).
@@ -42,6 +43,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/milestones/
           recordedById: user.id, // the server decides who and when, never the browser
         },
       });
+      await alertProgressUpdate(update.id); // T17: tell Partnerships; never fails the save
       return Response.json({ ok: true, duplicate: false, update }, { status: 201 });
     } catch (error) {
       // Two identical requests arrived at the same moment: the unique index kept one; return it.
