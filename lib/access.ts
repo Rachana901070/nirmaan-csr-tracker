@@ -7,6 +7,7 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import type { Role, User } from "@/generated/prisma/client";
 import { ROLE_HOME } from "@/lib/roles";
+import { ValidationError } from "@/lib/validation";
 
 export const DEMO_USER_COOKIE = "nirmaan_demo_user";
 
@@ -71,7 +72,15 @@ export async function requirePageUser(...roles: Role[]): Promise<CurrentUser> {
 }
 
 /** For API routes: turn an AccessError into a JSON response; anything else is a 500. */
+
+/** For API routes: turn an AccessError or ValidationError into a JSON response; anything else is a 500. */
 export function apiError(error: unknown): Response {
+  if (error instanceof ValidationError) {
+    return Response.json(
+      { ok: false, error: error.message, fieldErrors: error.fieldErrors, formErrors: error.formErrors },
+      { status: 400 },
+    );
+  }
   if (error instanceof AccessError) {
     return Response.json({ ok: false, error: error.message }, { status: error.status });
   }
