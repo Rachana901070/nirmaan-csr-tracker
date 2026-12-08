@@ -13,7 +13,7 @@ export default async function PartnershipsHome() {
 
   return (
     <>
-      <AppHeader user={user} />
+      <AppHeader user={user} active="/partnerships" />
       <main className="mx-auto w-full max-w-5xl space-y-4 p-4">
         <h1 className="text-xl font-semibold">Donors</h1>
         <ul className="grid gap-2 sm:grid-cols-2">
@@ -28,7 +28,7 @@ export default async function PartnershipsHome() {
           ))}
         </ul>
         <p className="text-xs text-muted-foreground">
-          Placeholder: status view, donor updates and setup forms arrive in Tasks 9 to 13.
+          Placeholder: donor updates arrive in Tasks 10 and 11, setup forms in Task 13.
         </p>
       </main>
     </>

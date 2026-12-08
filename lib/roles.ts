@@ -9,7 +9,7 @@ export const ROLE_LABELS: Record<Role, string> = {
 
 export const ROLE_HOME: Record<Role, string> = {
   OPERATIONS_MANAGER: "/ops",
-  PARTNERSHIPS: "/partnerships",
+  PARTNERSHIPS: "/status", // W4: Partnerships starts on the status view,
   VIEWER: "/status",
 };
 
