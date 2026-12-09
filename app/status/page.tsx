@@ -11,6 +11,7 @@ import { AppShell } from "@/components/shell/app-shell";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
 import { StatusBadge } from "@/components/status-badge";
+import { EvidenceGallery } from "@/components/evidence/evidence-gallery";
 import { StatusFilters } from "@/components/status/status-filters";
 import { FreshnessFlags } from "@/components/freshness-flags";
 import { config } from "@/lib/config";
@@ -178,6 +179,12 @@ function MilestoneRow({ row, now }: { row: MilestoneStatusRow; now: Date }) {
             {formatDateTime(latest.recordedAt)} ({formatRelative(latest.recordedAt, now)}) · {latest.recordedByName}
             {latest.isCorrection ? " · correction" : ""}
           </p>
+          {/* Status view is for Partnerships and Leadership, who may both see photos (19e-1). */}
+          {latest.evidence.length > 0 && (
+            <div className="pt-1">
+              <EvidenceGallery items={latest.evidence} />
+            </div>
+          )}
         </>
       ) : (
         <p className="text-xs text-muted-foreground">No update yet</p>

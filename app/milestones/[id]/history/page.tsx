@@ -9,6 +9,8 @@ import { AppShell } from "@/components/shell/app-shell";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
 import { StatusBadge } from "@/components/status-badge";
+import { EvidenceGallery } from "@/components/evidence/evidence-gallery";
+import { canViewEvidence } from "@/lib/evidence/evidence";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +23,11 @@ export default async function MilestoneHistoryPage({ params }: PageProps<"/miles
   // Same rule as the update form: an Ops Manager only sees their own projects (don't reveal others).
   if (user.role === "OPERATIONS_MANAGER" && milestone.project.operationsManagerId !== user.id) notFound();
 
+  // Task 19e: who may see and remove the photos on these updates.
+  const photos = {
+    view: canViewEvidence(user, milestone.project.operationsManagerId),
+    remove: user.role === "PARTNERSHIPS" || (user.role === "OPERATIONS_MANAGER" && user.id === milestone.project.operationsManagerId),
+  };
   const back =
     user.role === "OPERATIONS_MANAGER"
       ? { href: `/ops/milestones/${milestone.id}`, label: "Back to milestone" }
@@ -47,7 +54,7 @@ export default async function MilestoneHistoryPage({ params }: PageProps<"/miles
         ) : (
           <ol className="relative space-y-3 border-l-2 border-slate-200 pl-4" aria-label="Timeline, newest first">
             {events.map((e, i) => (
-              <Event key={e.id} event={e} isLatest={i === events.findIndex((x) => x.kind === "update")} />
+              <Event key={e.id} event={e} isLatest={i === events.findIndex((x) => x.kind === "update")} photos={photos} />
             ))}
           </ol>
         )}
@@ -56,7 +63,7 @@ export default async function MilestoneHistoryPage({ params }: PageProps<"/miles
   );
 }
 
-function Event({ event: e, isLatest }: { event: HistoryEvent; isLatest: boolean }) {
+function Event({ event: e, isLatest, photos }: { event: HistoryEvent; isLatest: boolean; photos: { view: boolean; remove: boolean } }) {
   if (e.kind === "plan") {
     return (
       <li className="relative rounded-xl border border-dashed bg-slate-50 p-3 text-sm">
@@ -101,6 +108,11 @@ function Event({ event: e, isLatest }: { event: HistoryEvent; isLatest: boolean 
       <p className="mt-1 text-xs text-muted-foreground">
         {formatDateTime(e.at)} · {e.by}
       </p>
+      {photos.view && e.evidence.length > 0 && (
+        <div className="mt-3">
+          <EvidenceGallery items={e.evidence} canDelete={photos.remove} />
+        </div>
+      )}
     </li>
   );
 }

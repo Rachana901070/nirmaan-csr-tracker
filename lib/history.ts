@@ -19,6 +19,8 @@ export type UpdateEvent = {
   corrects: { at: Date; reason: string | null } | null;
   /** A later entry corrected this one. */
   correctedAt: Date | null;
+  /** Photos attached to this update (Task 19e). Shown only to people allowed to see them. */
+  evidence: { id: string; caption: string }[];
 };
 
 export type PlanEvent = {
@@ -58,6 +60,7 @@ export async function getMilestoneHistory(milestoneId: string) {
           recordedBy: { select: { name: true } },
           corrects: { select: { recordedAt: true } },
           correctedBy: { select: { recordedAt: true }, orderBy: { recordedAt: "asc" }, take: 1 },
+          evidence: { select: { id: true, caption: true }, orderBy: { uploadedAt: "asc" } },
         },
       },
     },
@@ -82,6 +85,7 @@ export async function getMilestoneHistory(milestoneId: string) {
     aiAssisted: u.aiAssisted,
     corrects: u.corrects ? { at: u.corrects.recordedAt, reason: u.correctionReason } : null,
     correctedAt: u.correctedBy[0]?.recordedAt ?? null,
+    evidence: u.evidence,
   }));
 
   const plan: PlanEvent[] = audit

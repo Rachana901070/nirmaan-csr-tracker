@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { progressUpdateSchema, fieldErrorsOf, STATUS_LABELS, type FieldErrors } from "@/lib/validation";
 import { MilestoneStatus } from "@/generated/prisma/enums";
 import { newRequestId } from "@/lib/request-id";
+import { PhotoPicker, uploadPhotos, type PickedPhoto } from "@/components/evidence/photo-picker";
 import type { SuggestResult } from "@/lib/ai/suggest";
 
 const STATUS_ORDER: MilestoneStatus[] = ["NOT_STARTED", "ON_TRACK", "AT_RISK", "DELAYED", "COMPLETED"];
@@ -46,6 +47,11 @@ export function UpdateForm({ milestoneId, milestoneTitle, currentStatus, latestE
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  // Task 19e: optional photos, uploaded after the update itself is saved.
+  const [photos, setPhotos] = useState<PickedPhoto[]>([]);
+  const [consent, setConsent] = useState(false);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const [savedUpdateId, setSavedUpdateId] = useState<string | null>(null);
   // AI2 state: the quick note, the suggestion that was filled in, and its run-log id.
   const [quickNote, setQuickNote] = useState("");
   const [suggesting, setSuggesting] = useState(false);
@@ -124,7 +130,14 @@ export function UpdateForm({ milestoneId, milestoneTitle, currentStatus, latestE
       return;
     }
     setErrors({});
+    setPhotoError(null);
+    if (photos.length > 0) {
+      if (photos.some((p) => p.caption.trim().length < 3)) return setPhotoError("Add a short caption to each photo.");
+      if (!consent) return setPhotoError("Tick the consent box, or remove the photos.");
+    }
     setSaving(true);
+    // The update is already saved and only photos failed: retry just the photos.
+    if (savedUpdateId) return finishPhotos(savedUpdateId);
     try {
       const res = await fetch(`/api/milestones/${milestoneId}/updates`, {
         method: "POST",
@@ -138,12 +151,29 @@ export function UpdateForm({ milestoneId, milestoneTitle, currentStatus, latestE
         setSaving(false); // keep everything typed (E19)
         return;
       }
+      if (photos.length > 0) {
+        setSavedUpdateId(data.update.id);
+        return finishPhotos(data.update.id);
+      }
       router.push(`/ops?saved=${milestoneId}`);
       router.refresh();
     } catch {
       setFormError("No connection. Your update is still here; tap Save again when you have signal.");
       setSaving(false);
     }
+  }
+
+  async function finishPhotos(updateId: string) {
+    const problem = await uploadPhotos(updateId, photos, (key) =>
+      setPhotos((all) => all.map((p) => (p.key === key ? { ...p, uploaded: true } : p))),
+    );
+    if (problem) {
+      setPhotoError(`${problem} Your update is saved. Tap "Upload photos" to try again, or remove the photo.`);
+      setSaving(false);
+      return;
+    }
+    router.push(`/ops?saved=${milestoneId}`);
+    router.refresh();
   }
 
   const fieldError = (name: string) =>
@@ -298,6 +328,15 @@ export function UpdateForm({ milestoneId, milestoneTitle, currentStatus, latestE
         </div>
       )}
 
+      <PhotoPicker
+        photos={photos}
+        onChange={(next) => { setPhotos(next); setPhotoError(null); }}
+        consent={consent}
+        onConsent={(v) => { setConsent(v); setPhotoError(null); }}
+        error={photoError}
+        disabled={saving}
+      />
+
       {formError && (
         <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">
           {formError}
@@ -305,7 +344,7 @@ export function UpdateForm({ milestoneId, milestoneTitle, currentStatus, latestE
       )}
 
       <Button type="submit" size="lg" className="h-12 w-full text-base" disabled={saving}>
-        {saving ? "Saving…" : "Save update"}
+        {saving ? (photos.length ? "Saving and uploading photos…" : "Saving…") : savedUpdateId ? "Upload photos" : "Save update"}
       </Button>
     </form>
   );

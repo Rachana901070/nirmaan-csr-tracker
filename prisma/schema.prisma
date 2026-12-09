@@ -95,6 +95,7 @@ model User {
   auditLogs            AuditLog[]
   alerts               Alert[]
   aiRuns               AiRun[]
+  evidence             Evidence[]
 }
 
 // ---------- Sign-in (Task 19b, Better Auth core tables) ----------
@@ -246,14 +247,26 @@ model ProgressUpdate {
 }
 
 // Should-have (S-5)
+/// A photo attached to a progress update (Task 19e, E1, P5). Files live in PRIVATE storage and are only
+/// ever served through /api/evidence/:id, which checks the viewer's role. Location and camera data are stripped.
 model Evidence {
   id               String   @id @default(cuid())
   progressUpdateId String
-  fileUrl          String
+  fileUrl          String // storage key of the full image (never a public URL)
+  thumbKey         String? // storage key of the small preview
   caption          String // must not name individuals (A9)
+  contentType      String   @default("image/jpeg")
+  sizeBytes        Int      @default(0)
+  width            Int?
+  height           Int?
+  consentConfirmed Boolean  @default(false) // uploader ticked: consent from anyone identifiable
+  uploadedById     String?
   uploadedAt       DateTime @default(now())
 
   progressUpdate ProgressUpdate @relation(fields: [progressUpdateId], references: [id], onDelete: Cascade)
+  uploadedBy     User?          @relation(fields: [uploadedById], references: [id])
+
+  @@index([progressUpdateId])
 }
 
 // ---------- Donor reporting (owned by Partnerships) ----------

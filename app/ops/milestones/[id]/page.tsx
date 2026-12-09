@@ -10,6 +10,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { StatusBadge } from "@/components/status-badge";
 import { UpdateForm } from "@/components/ops/update-form";
 import { config } from "@/lib/config";
+import { EvidenceGallery } from "@/components/evidence/evidence-gallery";
 
 export const dynamic = "force-dynamic";
 
@@ -65,6 +66,11 @@ export default async function MilestoneUpdatePage({ params }: PageProps<"/ops/mi
               </p>
               {correctedFrom && (
                 <p className="mt-1 text-xs text-muted-foreground line-through">{correctedFrom.note}</p>
+              )}
+              {latest.evidence.length > 0 && (
+                <div className="mt-3">
+                  <EvidenceGallery items={latest.evidence} canDelete />
+                </div>
               )}
             </>
           ) : (

@@ -26,6 +26,8 @@ export type MilestoneStatusRow = {
     recordedAt: Date;
     recordedByName: string;
     isCorrection: boolean;
+    /** Photos on this update (Task 19e). Pages decide whether the viewer may see them. */
+    evidence: { id: string; caption: string }[];
   } | null;
   freshness: Freshness;
 };
@@ -65,6 +67,7 @@ export async function getMilestoneStatuses(
           recordedAt: true,
           correctsId: true,
           recordedBy: { select: { name: true } },
+          evidence: { select: { id: true, caption: true }, orderBy: { uploadedAt: "asc" } },
         },
       },
     },
@@ -82,6 +85,7 @@ export async function getMilestoneStatuses(
           recordedAt: u.recordedAt,
           recordedByName: u.recordedBy.name,
           isCorrection: u.correctsId !== null,
+          evidence: u.evidence,
         }
       : null;
     return {
