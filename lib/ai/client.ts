@@ -11,6 +11,7 @@ import { NARRATIVE_SCHEMA, NARRATIVE_SYSTEM, narrativeUserMessage } from "./prom
 import type { FactSheet } from "./facts";
 import { SUGGEST_SCHEMA, SUGGEST_SYSTEM, suggestOutputSchema, suggestUserMessage, type SuggestInput, type SuggestOutput } from "./suggest-prompt";
 import type { AiSentence } from "./checks";
+import { REPORT_NARRATIVE_SYSTEM, reportNarrativeSchema, reportNarrativeUserMessage, type ReportFactSheet } from "./report-narrative";
 
 const outputSchema = z.object({
   sentences: z.array(
@@ -113,6 +114,23 @@ export async function draftNarrative(sheet: FactSheet): Promise<ModelResult> {
     user: narrativeUserMessage(sheet),
     jsonSchema: NARRATIVE_SCHEMA as unknown as Record<string, unknown>,
     zodSchema: outputSchema,
+    maxTokens: 8000,
+  });
+  return r.ok ? { ok: true, sentences: r.data.sentences, model: r.model, inputTokens: r.inputTokens, outputTokens: r.outputTokens } : r;
+}
+
+/** Draft with AI for the visual report (R8): cited sentences, one narrative per section (Overview, P1, P2, …). */
+export async function draftReportNarrative(sheet: ReportFactSheet): Promise<ModelResult> {
+  const keys = sheet.sections.map((x) => x.key);
+  const zodSchema = z.object({
+    sentences: z.array(z.object({ section: z.string().refine((v) => keys.includes(v)), text: z.string(), factIds: z.array(z.string()) })),
+  });
+  const r = await callStructured({
+    name: "donor_report_sentences",
+    system: REPORT_NARRATIVE_SYSTEM,
+    user: reportNarrativeUserMessage(sheet),
+    jsonSchema: reportNarrativeSchema(keys) as unknown as Record<string, unknown>,
+    zodSchema,
     maxTokens: 8000,
   });
   return r.ok ? { ok: true, sentences: r.data.sentences, model: r.model, inputTokens: r.inputTokens, outputTokens: r.outputTokens } : r;

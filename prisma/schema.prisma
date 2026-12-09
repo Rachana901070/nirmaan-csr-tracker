@@ -176,8 +176,9 @@ model Project {
   createdAt           DateTime     @default(now())
   updatedAt           DateTime     @updatedAt
 
-  donors     ProjectDonor[]
-  milestones Milestone[]
+  donors       ProjectDonor[]
+  milestones   Milestone[]
+  donorUpdates DonorUpdateProject[]
 
   @@index([operationsManagerId])
   @@index([programId])
@@ -307,9 +308,18 @@ model DonorUpdate {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  donor   Donor               @relation(fields: [donorId], references: [id])
-  sources DonorUpdateSource[]
-  aiRuns  AiRun[]
+  /// Project scope (Partnerships refinements, R1 and R3). allLinked = "All linked projects": a draft follows the donor's
+  /// current links when regenerated. Otherwise only the projects in `projects`. Reports made before this change have
+  /// allLinked = true and no rows, which is exactly what they covered.
+  allLinked Boolean @default(true)
+  /// Structured visual report (R1): figures, tables, narratives and chosen photos, frozen when built. Null for reports made
+  /// before this change; those keep rendering from `body` exactly as before. `body` stays as the plain-text version.
+  content   Json?
+
+  donor    Donor                @relation(fields: [donorId], references: [id])
+  sources  DonorUpdateSource[]
+  projects DonorUpdateProject[]
+  aiRuns   AiRun[]
 
   @@index([donorId, createdAt(sort: Desc)])
 }
@@ -329,6 +339,19 @@ model DonorUpdateSource {
 // ---------- System records ----------
 
 // Written by the API in the same transaction as each change (T12). No screen needed.
+/// Which projects a donor update covers when it isn't "All linked projects" (R1). Also filled for all-linked reports,
+/// with the projects they covered when last built, so every report can say exactly what it included.
+model DonorUpdateProject {
+  donorUpdateId String
+  projectId     String
+
+  donorUpdate DonorUpdate @relation(fields: [donorUpdateId], references: [id], onDelete: Cascade)
+  project     Project     @relation(fields: [projectId], references: [id], onDelete: Restrict)
+
+  @@id([donorUpdateId, projectId])
+  @@index([projectId])
+}
+
 model AuditLog {
   id         String   @id @default(cuid())
   actorId    String?

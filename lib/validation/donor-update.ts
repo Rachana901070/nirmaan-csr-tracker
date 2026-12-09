@@ -7,7 +7,11 @@ export const donorUpdateCreateSchema = z
     donorId: z.string({ error: "Pick a donor." }).min(1, { error: "Pick a donor." }),
     periodStart: dateSchema,
     periodEnd: dateSchema,
+    // Project scope (Partnerships refinements, R1). Leaving both out means "All linked projects", as before.
+    allLinked: z.boolean().default(true),
+    projectIds: z.array(idSchema).max(500, { error: "Too many projects." }).default([]),
   })
+  .refine((d) => d.allLinked || d.projectIds.length > 0, { path: ["projectIds"], message: "Choose at least one project, or All linked projects." })
   .refine((d) => d.periodEnd >= d.periodStart, { path: ["periodEnd"], message: "Period end must be on or after the start." });
 
 export type DonorUpdateCreateInput = z.infer<typeof donorUpdateCreateSchema>;
@@ -25,6 +29,16 @@ export const markSentSchema = versionSchema.extend({
 });
 
 export type DonorUpdateEditInput = z.infer<typeof donorUpdateEditSchema>;
+
+// Edit wording on a visual report (R7): only the title, the introduction, each project's narrative and the chosen photos.
+// Figures, statuses, tables and dates are not in this schema, so they can't be sent at all.
+export const donorReportEditSchema = versionSchema.extend({
+  title: requiredText("Title", 300),
+  intro: requiredText("The introduction", 3000),
+  narratives: z.record(idSchema, requiredText("The project narrative", 3000)),
+  photos: z.record(idSchema, z.array(idSchema).max(4, { error: "Choose up to 4 photos per project." })).default({}),
+});
+export type DonorReportEditInput = z.infer<typeof donorReportEditSchema>;
 export type MarkSentInput = z.infer<typeof markSentSchema>;
 
 /** AI1: use or discard one AI draft. */

@@ -30,7 +30,9 @@
     "check:milestone-admin": "tsx scripts/check-milestone-admin.ts",
     "check:hierarchy": "tsx scripts/check-hierarchy.ts",
     "check:voice": "tsx scripts/check-voice.ts",
-    "check:voice-api": "tsx scripts/check-voice-api.ts"
+    "check:voice-api": "tsx scripts/check-voice-api.ts",
+    "check:donor-scope": "tsx scripts/check-donor-scope.ts",
+    "check:visual-report": "tsx scripts/check-visual-report.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

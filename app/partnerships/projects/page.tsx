@@ -17,7 +17,7 @@ import { ProjectRow } from "@/components/projects/project-row";
 import { SummaryRow, SummaryTile, type TileTone } from "@/components/ui/summary-tile";
 import { Pagination } from "@/components/ui/pagination";
 import { EmptyState } from "@/components/ui/empty-state";
-import { IconArchive, IconCheckCircle, IconFolder, IconLayers, IconSearch, IconUpload, IconZap } from "@/components/ui/icons";
+import { IconArchive, IconCheckCircle, IconFolder, IconLayers, IconSearch, IconZap } from "@/components/ui/icons";
 
 const TILE_ICON: Record<string, React.ReactNode> = {
   Total: <IconLayers size={18} />,
@@ -77,10 +77,6 @@ export default async function ProjectsSetupPage({ searchParams }: PageProps<"/pa
           <Reveal label="+ Add donor" title="Add a donor">
             <NewDonorForm />
           </Reveal>
-          <Link href="/import" className="ml-auto inline-flex items-center gap-1.5 rounded-lg px-2 py-2 text-sm font-medium text-brand-strong hover:underline">
-            <IconUpload size={16} />
-            Import from CSV
-          </Link>
         </div>
 
         <ProjectFilters params={view} donors={donors} opsManagers={opsManagers}
@@ -93,9 +89,8 @@ export default async function ProjectsSetupPage({ searchParams }: PageProps<"/pa
 
         {rows.length === 0 ? (
           summary.total === 0 ? (
-            <EmptyState title="No projects yet" icon={<IconFolder size={24} />}
-              action={<Link href="/import" className="text-sm font-medium text-brand-strong underline underline-offset-4">Import from CSV</Link>}>
-              Use <strong>New project</strong> above, or import several at once.
+            <EmptyState title="No projects yet" icon={<IconFolder size={24} />}>
+              Use <strong>New project</strong> above to add the first one.
             </EmptyState>
           ) : (
             <EmptyState title="No projects match these filters" icon={<IconSearch size={24} />}
@@ -108,12 +103,11 @@ export default async function ProjectsSetupPage({ searchParams }: PageProps<"/pa
         ) : (
           <div className="overflow-hidden rounded-2xl border border-slate-200/70 bg-white shadow-card">
             {/* Column labels for the compact rows (E1); hidden on small screens where each row stacks. */}
-            <div aria-hidden="true" className="hidden grid-cols-[1rem_minmax(0,1fr)_minmax(0,13rem)_11rem_5.5rem] gap-x-3 border-b border-slate-200 bg-slate-50/70 px-4 py-2 text-[11px] font-medium uppercase tracking-wide text-slate-500 md:grid">
+            <div aria-hidden="true" className="hidden grid-cols-[1rem_minmax(0,1.6fr)_minmax(0,1fr)_minmax(9rem,14rem)] gap-x-3 border-b border-slate-200 bg-slate-50/70 px-4 py-2 text-[11px] font-medium uppercase tracking-wide text-slate-500 md:grid">
               <span />
               <span>Project</span>
               <span>Location</span>
               <span>Milestones completed</span>
-              <span className="text-right">State</span>
             </div>
             <ul className="divide-y divide-slate-100" aria-label="Projects">
               {rows.map((p) => (

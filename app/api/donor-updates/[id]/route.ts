@@ -1,16 +1,29 @@
-// PATCH /api/donor-updates/:id { title, body, version }: Partnerships edits the wording.
+// PATCH /api/donor-updates/:id: Partnerships edits the wording.
+//   Visual report (R7): { version, title, intro, narratives: { projectId: text }, photos: { projectId: [evidenceId] } }
+//   Older text report:  { version, title, body }
 // Editing an approved update returns it to draft (TC11); a sent update can't change (E12).
 import { apiError, requireUser } from "@/lib/access";
-import { donorUpdateEditSchema, parseJson } from "@/lib/validation";
-import { editDonorUpdate } from "@/lib/donor-update/workflow";
+import { donorReportEditSchema, donorUpdateEditSchema, ValidationError, fieldErrorsOf } from "@/lib/validation";
+import { editDonorReport, editDonorUpdate } from "@/lib/donor-update/workflow";
 import { discardDonorUpdate } from "@/lib/setup/removal";
 
 export async function PATCH(request: Request, ctx: RouteContext<"/api/donor-updates/[id]">) {
   try {
     const user = await requireUser("PARTNERSHIPS");
     const { id } = await ctx.params;
-    const input = await parseJson(request, donorUpdateEditSchema);
-    return Response.json({ ok: true, ...(await editDonorUpdate(user, id, input)) });
+    const raw: unknown = await request.json().catch(() => {
+      throw new ValidationError({}, ["The request body must be JSON."]);
+    });
+    const visual = typeof raw === "object" && raw !== null && "intro" in raw;
+    const parsed = (visual ? donorReportEditSchema : donorUpdateEditSchema).safeParse(raw);
+    if (!parsed.success) {
+      const { fieldErrors, formErrors } = fieldErrorsOf(parsed.error);
+      throw new ValidationError(fieldErrors, formErrors);
+    }
+    const result = visual
+      ? await editDonorReport(user, id, parsed.data as Parameters<typeof editDonorReport>[2])
+      : await editDonorUpdate(user, id, parsed.data as Parameters<typeof editDonorUpdate>[2]);
+    return Response.json({ ok: true, ...result });
   } catch (error) {
     return apiError(error);
   }

@@ -81,6 +81,11 @@ export async function deleteProject(user: CurrentUser, projectId: string) {
     if (deps.progressUpdates > 0) {
       throw new ConflictError(`"${project.name}" has ${deps.progressUpdates} progress update${deps.progressUpdates === 1 ? "" : "s"}, so it can't be deleted. Archive it instead; it can be restored later.`);
     }
+    // A donor update that covered this project must keep saying so (R1), so the project is archived instead.
+    const inReports = await tx.donorUpdateProject.count({ where: { projectId } });
+    if (inReports > 0) {
+      throw new ConflictError(`"${project.name}" is included in ${inReports} donor update${inReports === 1 ? "" : "s"}, so it can't be deleted. Archive it instead; it can be restored later.`);
+    }
     const milestoneIds = project.milestones.map((m) => m.id);
     await tx.alert.deleteMany({ where: { entityId: { in: milestoneIds } } }); // alerts must not lead to a missing page
     await tx.project.delete({ where: { id: projectId } }); // cascades its (empty) milestones and donor links

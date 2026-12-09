@@ -186,3 +186,30 @@ select:not([multiple]):not([size]) {
   from { opacity: 0; }
   to { opacity: 1; }
 }
+
+/* Collapsible sections (Partnerships refinements): a light fade as a section opens. */
+@keyframes accordion-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  details[open] > .accordion-body { animation: accordion-in 160ms ease-out; }
+}
+
+/* A4 donor report (Partnerships refinements, section 7). The export page prints the visual report on A4 with margins;
+   each project after the first starts on a new page; blocks, table rows and photos don't split across pages; colours
+   print as shown. Controls are hidden with print:hidden on the page itself. */
+@media print {
+  @page { size: A4; margin: 14mm 12mm 16mm; }
+  html, body { background: #fff !important; }
+  .report-print { font-size: 10.5pt; }
+  .visual-report { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .visual-report .report-project { border: 0; padding: 0; }
+  .visual-report .report-project-break { break-before: page; }
+  .visual-report .report-block, .visual-report .report-header, .visual-report tr, .visual-report li, .visual-report .report-photo { break-inside: avoid; }
+  .visual-report h2, .visual-report h3 { break-after: avoid; }
+  .visual-report table { table-layout: fixed; width: 100%; }
+  .visual-report .overflow-x-auto { overflow: visible !important; }
+  .visual-report .report-two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; }
+  .visual-report img { max-height: 55mm; }
+}

@@ -20,10 +20,10 @@ export function CopyButton({ text }: { text: string }) {
   );
 }
 
-export function PrintButton() {
+export function PrintButton({ label = "Print or save as PDF" }: { label?: string }) {
   return (
     <button type="button" className="rounded-xl bg-brand px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-strong" onClick={() => window.print()}>
-      Print or save as PDF
+      {label}
     </button>
   );
 }

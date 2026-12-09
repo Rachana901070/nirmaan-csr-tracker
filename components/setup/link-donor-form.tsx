@@ -8,7 +8,8 @@ import type { FieldErrors } from "@/lib/validation";
 import { sendJson } from "@/lib/send-json";
 import { FieldError, FormMessage, inputClass } from "./fields";
 
-export function LinkDonorForm({ projectId, donors }: { projectId: string; donors: { id: string; name: string }[] }) {
+/** `inCollapsible`: the form sits inside a "Link to a donor" section that already names it, so no heading or divider. */
+export function LinkDonorForm({ projectId, donors, inCollapsible = false }: { projectId: string; donors: { id: string; name: string }[]; inCollapsible?: boolean }) {
   const router = useRouter();
   const [donorId, setDonorId] = useState("");
   const [reportingFrequency, setFrequency] = useState("QUARTERLY");
@@ -37,8 +38,9 @@ export function LinkDonorForm({ projectId, donors }: { projectId: string; donors
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate className="space-y-2 border-t pt-3">
-      <p className="text-xs font-semibold">Link a donor</p>
+    <form onSubmit={onSubmit} noValidate className={inCollapsible ? "space-y-2" : "space-y-2 border-t pt-3"}>
+      {!inCollapsible && <p className="text-xs font-semibold">Link a donor</p>}
+      {donors.length === 0 && <p className="text-xs text-slate-500">Every donor is already linked to this project. Add a new donor with Add donor above.</p>}
       <div className="grid gap-2 sm:grid-cols-3">
         <label className="block text-xs">
           Donor

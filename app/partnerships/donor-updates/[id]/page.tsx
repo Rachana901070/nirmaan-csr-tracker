@@ -1,4 +1,6 @@
-// Donor update review (T10 draft view + T11 review): text, actions, sources and audit trail.
+// Donor update review (T10 draft view + T11 review): report, actions, sources and audit trail.
+// Visual reports (Partnerships refinements) show the same VisualReport component as the export page. "Built from recorded
+// entries" and "Audit trail" are internal and collapsed by default; they never appear on the export page.
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { requirePageUser } from "@/lib/access";
@@ -13,6 +15,11 @@ import { PageHeader } from "@/components/ui/page-header";
 import { DonorUpdateBody } from "@/components/donor-update/donor-update-body";
 import { ReviewPanel } from "@/components/donor-update/review-panel";
 import { ConfirmAction } from "@/components/removal/confirm-action";
+import { VisualReport } from "@/components/report/visual-report";
+import { AccordionSection } from "@/components/ui/accordion-section";
+import { IconClock, IconListChecks } from "@/components/ui/icons";
+import { asReportContent } from "@/lib/donor-update/report-types";
+import { photoOptions } from "@/lib/donor-update/scope";
 import type { DonorUpdateStatus } from "@/generated/prisma/enums";
 
 export const metadata = { title: "Donor update" };
@@ -56,7 +63,9 @@ export default async function DonorUpdatePage({ params }: PageProps<"/partnershi
   });
   if (!du) notFound();
 
-  const [newer, auditRows, rows] = await Promise.all([
+  const content = asReportContent(du.content);
+  const scopeIds = content ? new Set(content.projects.map((p) => p.id)) : null;
+  const [newer, auditRows, allRows, options] = await Promise.all([
     du.status === "SENT" ? Promise.resolve(0) : newerUpdatesSince(du),
     db.auditLog.findMany({
       where: { entityType: "DonorUpdate", entityId: du.id },
@@ -65,7 +74,10 @@ export default async function DonorUpdatePage({ params }: PageProps<"/partnershi
     }),
     // T16: today's freshness of this donor's milestones, so outdated facts aren't approved unknowingly.
     du.status === "SENT" ? Promise.resolve([]) : getMilestoneStatuses({ donorId: du.donorId }),
+    content && du.status !== "SENT" ? photoOptions(content, du.periodEnd, du.generatedAt) : Promise.resolve(new Map()),
   ]);
+  // Only the projects this report covers (R1).
+  const rows = scopeIds ? allRows.filter((r) => scopeIds.has(r.project.id)) : allRows;
   const freshnessByUpdate = new Map(rows.flatMap((r) => (r.latest ? [[r.latest.id, r.freshness] as const] : [])));
   // Stale, or never updated and already past its due date. A future milestone with no update yet is normal.
   const outdated = rows.filter((r) => r.freshness.isStale || (!r.latest && r.freshness.isOverdue));
@@ -83,7 +95,8 @@ export default async function DonorUpdatePage({ params }: PageProps<"/partnershi
           title={du.title}
           description={
             <>
-              {formatDate(du.periodStart)} to {formatDate(du.periodEnd)} · built {formatDateTime(du.generatedAt)}
+              {formatDate(du.periodStart)} to {formatDate(du.periodEnd)} ·{" "}
+              {content ? (du.allLinked ? `all linked projects (${content.projects.length})` : `${content.projects.length} chosen project${content.projects.length === 1 ? "" : "s"}`) : "all linked projects"} · built {formatDateTime(du.generatedAt)}
               {du.approvedBy && du.approvedAt ? ` · approved by ${du.approvedBy.name}, ${formatDateTime(du.approvedAt)}` : ""}
               {du.sentAt ? ` · sent ${formatDateTime(du.sentAt)} to ${du.sentTo}` : ""}
             </>
@@ -131,8 +144,8 @@ export default async function DonorUpdatePage({ params }: PageProps<"/partnershi
 
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
           <article className="h-fit rounded-2xl border border-slate-200/70 bg-white shadow-card p-4" aria-label="Preview">
-            <p className="mb-3 text-xs font-medium uppercase tracking-wide text-muted-foreground">Preview</p>
-            <DonorUpdateBody body={du.body} />
+            <p className="mb-3 text-xs font-medium uppercase tracking-wide text-muted-foreground">Preview{content ? "" : " (text report made before visual reports)"}</p>
+            {content ? <VisualReport content={content} title={du.title} /> : <DonorUpdateBody body={du.body} />}
           </article>
 
           {/* On a phone the actions and the "newer updates" notice come first; on a wide screen they sit on the right. */}
@@ -147,6 +160,15 @@ export default async function DonorUpdatePage({ params }: PageProps<"/partnershi
               newerUpdates={newer}
               defaultRecipient={du.sentTo ?? du.donor.contactEmail}
               aiEnabled={config.ai.enabled}
+              report={
+                content
+                  ? {
+                      intro: content.intro,
+                      projects: content.projects.map((p) => ({ id: p.id, name: p.name, narrative: p.narrative, photoIds: p.photos.map((ph) => ph.id) })),
+                      photoOptions: Object.fromEntries(options),
+                    }
+                  : undefined
+              }
             />
             {(du.status === "DRAFT" || du.status === "REVIEWED") && (
               <div className="mt-3">
@@ -168,14 +190,12 @@ export default async function DonorUpdatePage({ params }: PageProps<"/partnershi
           </div>
         </div>
 
-        <div className="grid gap-5 lg:grid-cols-2">
-          <section aria-labelledby="sources" className="space-y-2">
-            <h2 id="sources" className="font-semibold">
-              Built from {sources.length} recorded entries
-            </h2>
-            <ul className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200/70 bg-white shadow-card text-sm">
+        <div className="space-y-3">
+          <AccordionSection id="sources" title={`Built from ${sources.length} recorded entr${sources.length === 1 ? "y" : "ies"}`} icon={<IconListChecks size={18} />}
+            description="Internal: the progress updates this report was built from. Not part of the export." bodyClassName="p-0">
+            <ul className="divide-y divide-slate-100 text-sm">
               {sources.map((s) => (
-                <li key={s.id} className="px-3 py-2">
+                <li key={s.id} className="px-4 py-2">
                   <p className="font-medium">
                     {s.milestone.title} <span className="font-normal text-muted-foreground">· {s.milestone.project.name}</span>
                   </p>
@@ -185,16 +205,15 @@ export default async function DonorUpdatePage({ params }: PageProps<"/partnershi
                   {freshnessByUpdate.get(s.id) && <FreshnessFlags freshness={freshnessByUpdate.get(s.id)!} className="mt-1" />}
                 </li>
               ))}
+              {sources.length === 0 && <li className="px-4 py-3 text-sm text-muted-foreground">No recorded entries are linked.</li>}
             </ul>
-          </section>
+          </AccordionSection>
 
-          <section aria-labelledby="audit" className="space-y-2">
-            <h2 id="audit" className="font-semibold">
-              Audit trail
-            </h2>
-            <ol className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200/70 bg-white shadow-card text-sm">
+          <AccordionSection id="audit" title="Audit trail" count={auditRows.length} icon={<IconClock size={18} />}
+            description="Internal: every action on this report, with who and when. Not part of the export." bodyClassName="p-0">
+            <ol className="divide-y divide-slate-100 text-sm">
               {auditRows.map((a) => (
-                <li key={a.id} className="px-3 py-2">
+                <li key={a.id} className="px-4 py-2">
                   <p className="font-medium">{ACTION_LABELS[a.action] ?? a.action}</p>
                   <p className="text-xs text-muted-foreground">
                     {formatDateTime(a.createdAt)} · {a.actor?.name ?? "System"}
@@ -202,7 +221,7 @@ export default async function DonorUpdatePage({ params }: PageProps<"/partnershi
                 </li>
               ))}
             </ol>
-          </section>
+          </AccordionSection>
         </div>
       </div>
     </AppShell>

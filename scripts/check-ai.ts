@@ -11,7 +11,8 @@ import { buildFactSheet } from "../lib/ai/facts";
 import { checkSentences, numbersIn } from "../lib/ai/checks";
 import { renderNarrative } from "../lib/ai/render";
 import { generateDonorUpdate } from "../lib/donor-update/generate";
-import { applyAiDraft, discardAiDraft, editDonorUpdate } from "../lib/donor-update/workflow";
+import { applyAiDraft, discardAiDraft, editDonorReport } from "../lib/donor-update/workflow";
+import { asReportContent } from "../lib/donor-update/report-types";
 
 let failed = 0;
 const expect = (name: string, ok: boolean, detail = "") => {
@@ -74,12 +75,15 @@ async function main() {
   const meera = await db.user.findFirstOrThrow({ where: { role: "PARTNERSHIPS" } });
   const user = { id: meera.id, name: meera.name, role: meera.role };
   const created = await generateDonorUpdate(user, { donorId: donor.id, periodStart: start.toISOString().slice(0, 10), periodEnd: end.toISOString().slice(0, 10) });
+  const projectIds = (await db.donorUpdateProject.findMany({ where: { donorUpdateId: created.id } })).map((p) => p.projectId);
   try {
     const mk = (status: "SUCCESS" | "FAILED_CHECKS") =>
       db.aiRun.create({
         data: {
           feature: "DONOR_NARRATIVE", model: "test", status, userId: user.id, donorUpdateId: created.id,
-          input: { facts: sheet.facts }, output: { sentences: [good], body: renderNarrative([good]), sourceIds: sheet.sourceIds },
+          input: { facts: sheet.facts },
+          // Visual reports (R8) take AI wording as an introduction plus one narrative per project.
+          output: { sentences: [good], body: renderNarrative([good]), sourceIds: sheet.sourceIds, intro: good.text, narratives: Object.fromEntries(projectIds.map((p) => [p, good.text])) },
         },
       });
     const failedRun = await mk("FAILED_CHECKS");
@@ -89,16 +93,16 @@ async function main() {
 
     const run = await mk("SUCCESS");
     const used = await applyAiDraft(user, created.id, { version: 1, runId: run.id });
-    expect("Use: text replaced, marked AI-drafted, still Draft", used.donorUpdate.aiDrafted && used.donorUpdate.status === "DRAFT" && used.donorUpdate.body === renderNarrative([good]));
+    expect("Use: wording replaced, marked AI-drafted, still Draft", used.donorUpdate.aiDrafted && used.donorUpdate.status === "DRAFT" && asReportContent(used.donorUpdate.content)?.intro === good.text);
     expect("TC22: run marked KEPT", (await db.aiRun.findUniqueOrThrow({ where: { id: run.id } })).outcome === "KEPT");
-    await editDonorUpdate(user, created.id, { version: used.donorUpdate.version, title: used.donorUpdate.title, body: used.donorUpdate.body + "\nThanks." });
+    await editDonorReport(user, created.id, { version: used.donorUpdate.version, title: used.donorUpdate.title, intro: good.text + " Thanks.", narratives: {}, photos: {} });
     expect("TC22: run marked EDITED after a wording change", (await db.aiRun.findUniqueOrThrow({ where: { id: run.id } })).outcome === "EDITED");
 
     const run2 = await mk("SUCCESS");
     await discardAiDraft(created.id, run2.id);
     expect("TC22: run marked DISCARDED", (await db.aiRun.findUniqueOrThrow({ where: { id: run2.id } })).outcome === "DISCARDED");
     const audit = await db.auditLog.count({ where: { entityId: created.id, action: "ai_draft_used" } });
-    expect("Audit row for using Gemini's draft", audit === 1);
+    expect("Audit row for using AI's draft", audit === 1);
   } finally {
     await db.aiRun.deleteMany({ where: { donorUpdateId: created.id } });
     await db.auditLog.deleteMany({ where: { entityId: created.id } });

@@ -1,6 +1,6 @@
 // One project on the Projects page as a compact, expandable row (E1, replaces the large card).
-// Collapsed: name with a subtle vertical › program line, location, a thin progress bar, and the state only when it
-// isn't Active. Expanded: Operations Manager, dates, updates, donors with their links, and every management action
+// Collapsed: name with a subtle vertical › program line, location and a thin progress bar. A project that isn't Active
+// gets a small state badge beside its name (the separate State column was removed: it was empty for every Active project). Expanded: Operations Manager, dates, updates, donors with their links, and every management action
 // (milestones and planned activities, edit details, link donors, delete, archive, restore).
 // A native <details> element: keyboard and screen-reader friendly with no JavaScript, and it stays open across the
 // refresh that follows a save (React keeps the element's own open state because the page never sets it).
@@ -18,10 +18,10 @@ import { displayName } from "@/components/shell/nav-config";
 import { progressPercent } from "@/lib/progress";
 import { IconChevronRight, IconListChecks } from "@/components/ui/icons";
 
-const STATE_TEXT = {
-  ON_HOLD: "text-amber-800",
-  COMPLETED: "text-sky-800",
-  ARCHIVED: "text-slate-500",
+const STATE_BADGE = {
+  ON_HOLD: "border-amber-200 bg-amber-50 text-amber-800",
+  COMPLETED: "border-sky-200 bg-sky-50 text-sky-800",
+  ARCHIVED: "border-slate-200 bg-slate-100 text-slate-600",
 } as const;
 
 type Props = {
@@ -43,10 +43,17 @@ export function ProjectRow({ p, donors, opsManagers, tree, hrefAfter }: Props) {
   return (
     <li>
       <details className="group/row">
-        <summary className="grid cursor-pointer list-none grid-cols-[1rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1 px-4 py-2.5 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand md:grid-cols-[1rem_minmax(0,1fr)_minmax(0,13rem)_11rem_5.5rem] [&::-webkit-details-marker]:hidden">
+        <summary className="grid cursor-pointer list-none grid-cols-[1rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1 px-4 py-2.5 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand md:grid-cols-[1rem_minmax(0,1.6fr)_minmax(0,1fr)_minmax(9rem,14rem)] [&::-webkit-details-marker]:hidden">
           <IconChevronRight size={16} aria-hidden="true" className="text-slate-400 transition-transform duration-150 group-open/row:rotate-90 motion-reduce:transition-none" />
           <div className="min-w-0">
-            <p className={`text-sm font-medium leading-snug break-words ${archived ? "text-slate-500" : "text-slate-900"}`}>{p.name}</p>
+            <p className={`text-sm font-medium leading-snug break-words ${archived ? "text-slate-500" : "text-slate-900"}`}>
+              {p.name}
+              {p.state !== "ACTIVE" && (
+                <span className={`ml-2 inline-block rounded-full border px-1.5 py-px align-middle text-[11px] font-medium ${STATE_BADGE[p.state]}`}>
+                  {PROJECT_STATE_LABELS[p.state]}
+                </span>
+              )}
+            </p>
             <HierarchyLabel program={p.program} className="block truncate text-xs text-slate-500" />
           </div>
           <p className="col-start-2 truncate text-xs text-slate-600 md:col-start-auto md:text-sm">
@@ -66,11 +73,6 @@ export function ProjectRow({ p, donors, opsManagers, tree, hrefAfter }: Props) {
               </>
             )}
           </div>
-          {p.state === "ACTIVE" ? (
-            <span aria-hidden="true" className="hidden md:block" />
-          ) : (
-            <span className={`col-start-2 text-xs font-medium md:col-start-auto md:text-right ${STATE_TEXT[p.state]}`}>{PROJECT_STATE_LABELS[p.state]}</span>
-          )}
         </summary>
 
         <div className="space-y-4 border-t border-slate-100 bg-slate-50/50 px-4 py-4 md:pl-11">
@@ -108,7 +110,18 @@ export function ProjectRow({ p, donors, opsManagers, tree, hrefAfter }: Props) {
                 ))}
               </ul>
             )}
-            {!archived && <LinkDonorForm projectId={p.id} donors={donors.filter((d) => !linked.has(d.id))} />}
+            {!archived && (
+              // Collapsed by default so an open project stays compact; the form and its checks are unchanged.
+              <details className="group/link rounded-xl border border-slate-200/70 bg-white">
+                <summary className="flex cursor-pointer list-none items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-brand-strong hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-brand [&::-webkit-details-marker]:hidden">
+                  <IconChevronRight size={14} aria-hidden="true" className="text-slate-400 transition-transform duration-150 group-open/link:rotate-90 motion-reduce:transition-none" />
+                  Link to a donor
+                </summary>
+                <div className="border-t border-slate-100 px-3 py-3">
+                  <LinkDonorForm inCollapsible projectId={p.id} donors={donors.filter((d) => !linked.has(d.id))} />
+                </div>
+              </details>
+            )}
           </section>
 
           <div className="flex flex-wrap items-start gap-x-4 gap-y-2 border-t border-slate-200/70 pt-3">

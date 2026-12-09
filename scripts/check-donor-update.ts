@@ -30,8 +30,15 @@ async function main() {
   const projectNames = [...new Set(full.sources.map((s) => s.progressUpdate.milestone.project.name))].sort();
   expect("TC8 sources come only from Kestrel's projects", projectNames.join("|") === "School WASH Upgrade, Nashik|Women's Tailoring Cooperative, Hubballi", projectNames.join(", "));
   expect("TC8 text names only Kestrel's projects", !/Pune|Sangli|Satara/.test(full.body));
-  expect("one source per milestone with an update (7 of 8)", full.sources.length === 7, String(full.sources.length));
-  expect("all four template sections present", ["## Summary", "## Progress by project", "## Delayed or at risk", "## Next steps"].every((h) => full.body.includes(h)));
+  // Visual reports (Partnerships refinements, R4): sources are each milestone's latest update plus every update recorded in the period.
+  const latestIds = (await db.milestone.findMany({
+    where: { project: { donors: { some: { donorId: kestrel.id } }, state: "ACTIVE" } },
+    select: { progressUpdates: { orderBy: { recordedAt: "desc" }, take: 1, select: { id: true } } },
+  })).flatMap((m) => m.progressUpdates.map((u) => u.id));
+  const sourceIds = new Set(full.sources.map((s) => s.progressUpdateId));
+  expect("sources include the latest update of every updated milestone (7 of 8)", latestIds.length === 7 && latestIds.every((id) => sourceIds.has(id)), `${latestIds.length} latest, ${sourceIds.size} sources`);
+  expect("every report section present for each project", ["## Overview", "## School WASH Upgrade, Nashik", "## Women's Tailoring Cooperative, Hubballi", "### Milestones", "### In this period", "### Challenges and risks", "### Next steps"].every((h) => full.body.includes(h)));
+  expect("saved with its structured report and project scope", full.content !== null && full.allLinked);
   expect("'No update yet' milestone listed as such", full.body.includes("Monthly income report: No update yet"));
   expect("no donor email in the text", !full.body.includes("@"));
   expect("saved as DRAFT, not AI-drafted", full.status === "DRAFT" && !full.aiDrafted);

@@ -78,11 +78,8 @@ export function AiPanel({ id, version, status, enabled, dirty }: Props) {
   return (
     <section className="space-y-3 rounded-2xl border border-slate-200/70 bg-white shadow-card p-4" aria-label="AI drafting">
       <div>
-        <h2 className="flex items-center gap-2 font-semibold"><IconSparkles size={18} className="text-violet-600" />Draft the wording with AI</h2>
-        <p className="text-xs text-muted-foreground">
-          AI rewrites the update as a narrative using only the recorded entries. Each sentence must cite its facts, and any
-          number or date not in those facts is rejected. You still review and approve it.
-        </p>
+        <h2 className="flex items-center gap-2 font-semibold"><IconSparkles size={18} className="text-violet-600" />Draft with AI</h2>
+        <p className="text-xs text-muted-foreground">Refine the report wording using recorded project updates.</p>
       </div>
 
       <Button variant="outline" className="w-full" disabled={busy !== null || dirty} onClick={draft}>
@@ -105,7 +102,7 @@ export function AiPanel({ id, version, status, enabled, dirty }: Props) {
             <ol className="space-y-2 text-sm">
               {result.sentences.map((s, i) => (
                 <li key={i} className={`rounded-lg border p-2 ${s.problems.length ? "border-red-300 bg-red-50" : ""}`}>
-                  <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{s.section}</p>
+                  <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{result.sectionNames?.[s.section] ?? s.section}</p>
                   <p>{s.text}</p>
                   <p className="mt-1 text-xs text-muted-foreground">
                     Cites:{" "}

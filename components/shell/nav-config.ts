@@ -1,5 +1,6 @@
 // Which sections each role sees in the app shell (Task 19a). Navigation only: every page and API route
 // still checks the role on the server, so hiding a link is never the protection.
+// CSV import (/import) is no longer linked anywhere (Partnerships refinements, R11); the page and API still work.
 // No server code here, so client components can import it.
 import type { Role } from "@/generated/prisma/enums";
 
@@ -15,7 +16,6 @@ export const NAV_BY_ROLE: Record<Role, NavItem[]> = {
     { href: "/dashboard", label: "Dashboard", icon: "dashboard" },
     { href: "/partnerships/projects", label: "Projects", icon: "projects" },
     { href: "/partnerships", label: "Donor updates", icon: "donorUpdates" },
-    { href: "/import", label: "Import", icon: "import" },
   ],
   VIEWER: [
     { href: "/dashboard", label: "Dashboard", icon: "dashboard" },

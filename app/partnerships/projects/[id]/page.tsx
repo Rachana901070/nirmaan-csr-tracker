@@ -1,7 +1,6 @@
 // Partnerships: a project's milestones (decisions A14 change, ms-1). Compact rows; each opens to edit its title,
 // due date and planned activities. Delete only while a milestone has no progress updates (R1).
 // Archived projects are read-only. Every change is audited and alerts the project's Ops Manager (ms-5).
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { requirePageUser } from "@/lib/access";
@@ -16,7 +15,7 @@ import { PROGRAM_SELECT, programLabel } from "@/lib/hierarchy/types";
 import { StatusBadge } from "@/components/status-badge";
 import { MilestoneForm } from "@/components/setup/milestone-form";
 import { ConfirmAction } from "@/components/removal/confirm-action";
-import { IconChevronDown, IconPlus, IconUpload } from "@/components/ui/icons";
+import { IconChevronDown, IconPlus } from "@/components/ui/icons";
 
 export const metadata = { title: "Project milestones" };
 
@@ -155,12 +154,6 @@ export default async function PartnershipsProjectMilestones({ params }: PageProp
           )}
         </section>
 
-        {!readOnly && (
-          <Link href="/import?kind=milestones" className="inline-flex items-center gap-1.5 py-1 text-sm font-medium text-brand-strong hover:underline">
-            <IconUpload size={16} />
-            Import milestones from CSV
-          </Link>
-        )}
       </div>
     </AppShell>
   );
