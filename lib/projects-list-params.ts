@@ -1,5 +1,5 @@
 // Projects page view state (Task 18c): what the URL's search params mean. Safe in browser and server code.
-export const PAGE_SIZE = 10;
+export const PAGE_SIZE = 25; // E1: compact rows (decision V12)
 
 export const STATE_FILTERS = ["current", "all", "ACTIVE", "ON_HOLD", "COMPLETED", "ARCHIVED"] as const;
 export type StateFilter = (typeof STATE_FILTERS)[number];

@@ -94,6 +94,8 @@ export default async function MilestoneUpdatePage({ params }: PageProps<"/ops/mi
           currentStatus={latest?.status ?? null}
           latestEntryId={latest?.id ?? null}
           aiEnabled={config.ai.enabled}
+          voiceEnabled={config.ai.enabled && config.voice.enabled}
+          voiceMaxSeconds={config.voice.maxSeconds}
         />
       </div>
     </AppShell>

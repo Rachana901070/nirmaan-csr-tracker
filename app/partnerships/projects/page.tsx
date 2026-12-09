@@ -1,6 +1,6 @@
 // Partnerships setup (plan T13, A14; Task 18b R1 to R3; Task 18c page UX).
 // Summary counts, search, filters, sort and 10 projects a page, all from the URL and the database query.
-// Card grid (19a.2) with milestone progress; cards expand to the existing actions. Create forms open only when asked for.
+// Compact expandable rows (E1, replacing the 19a.2 card grid); each row opens to every existing action. Create forms open only when asked for.
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { getHierarchy, selectableHierarchy } from "@/lib/hierarchy/hierarchy";
@@ -13,7 +13,7 @@ import { NewDonorForm } from "@/components/setup/new-donor-form";
 import { DoneNotice } from "@/components/removal/notice";
 import { Reveal } from "@/components/projects/reveal";
 import { ProjectFilters } from "@/components/projects/project-filters";
-import { ProjectCard } from "@/components/projects/project-card";
+import { ProjectRow } from "@/components/projects/project-row";
 import { SummaryRow, SummaryTile, type TileTone } from "@/components/ui/summary-tile";
 import { Pagination } from "@/components/ui/pagination";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -88,7 +88,7 @@ export default async function ProjectsSetupPage({ searchParams }: PageProps<"/pa
 
         <p className={summary.total === 0 ? "sr-only" : "text-sm text-slate-600"} aria-live="polite">
           {total === 0 ? (summary.total === 0 ? "No projects yet." : "No projects match.") : `Showing ${first}–${last} of ${total} project${total === 1 ? "" : "s"}${filtered ? " matching your filters" : ""}.`}
-          {rows.length > 0 && <span className="text-slate-500"> Progress bars count completed milestones.</span>}
+          {rows.length > 0 && <span className="text-slate-500"> Select a project to see its details and actions.</span>}
         </p>
 
         {rows.length === 0 ? (
@@ -106,11 +106,21 @@ export default async function ProjectsSetupPage({ searchParams }: PageProps<"/pa
               } />
           )
         ) : (
-          <ul className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 2xl:grid-cols-3">
-            {rows.map((p) => (
-              <ProjectCard key={p.id} p={p} donors={donors} opsManagers={opsManagers} tree={tree} hrefAfter={(done) => projectsHref(view, { done })} />
-            ))}
-          </ul>
+          <div className="overflow-hidden rounded-2xl border border-slate-200/70 bg-white shadow-card">
+            {/* Column labels for the compact rows (E1); hidden on small screens where each row stacks. */}
+            <div aria-hidden="true" className="hidden grid-cols-[1rem_minmax(0,1fr)_minmax(0,13rem)_11rem_5.5rem] gap-x-3 border-b border-slate-200 bg-slate-50/70 px-4 py-2 text-[11px] font-medium uppercase tracking-wide text-slate-500 md:grid">
+              <span />
+              <span>Project</span>
+              <span>Location</span>
+              <span>Milestones completed</span>
+              <span className="text-right">State</span>
+            </div>
+            <ul className="divide-y divide-slate-100" aria-label="Projects">
+              {rows.map((p) => (
+                <ProjectRow key={p.id} p={p} donors={donors} opsManagers={opsManagers} tree={tree} hrefAfter={(done) => projectsHref(view, { done })} />
+              ))}
+            </ul>
+          </div>
         )}
 
         {pages > 1 && (

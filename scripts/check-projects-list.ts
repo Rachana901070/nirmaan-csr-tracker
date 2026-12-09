@@ -6,7 +6,7 @@ loadEnv({ quiet: true });
 
 import { db } from "../lib/db";
 import { programIdBySlug } from "./lib/hierarchy";
-import { listProjects, parseProjectListParams, projectsHref } from "../lib/projects-list";
+import { PAGE_SIZE, listProjects, parseProjectListParams, projectsHref } from "../lib/projects-list";
 
 let failed = 0;
 const expect = (name: string, ok: boolean, detail = "") => {
@@ -39,14 +39,15 @@ async function main() {
       if (i <= 5) await db.projectDonor.create({ data: { projectId: p.id, donorId: donor.id } });
     }
 
-    const tagged = await listProjects(P({ q: TAG }));
+    const tagged = await listProjects(P({ q: TAG }), 10);
+    expect(`The page itself shows ${PAGE_SIZE} rows (compact list, V12)`, PAGE_SIZE === 25 && (await listProjects(P({ q: TAG }))).rows.length === 22);
     expect("Search by name finds the 22 non-archived test projects", tagged.total === 22, String(tagged.total));
     expect("10 per page, 3 pages", tagged.rows.length === 10 && tagged.pages === 3);
-    const p3 = await listProjects(P({ q: TAG, page: "3" }));
+    const p3 = await listProjects(P({ q: TAG, page: "3" }), 10);
     expect("Last page holds the remaining 2", p3.rows.length === 2 && p3.page === 3);
-    const p9 = await listProjects(P({ q: TAG, page: "9" }));
+    const p9 = await listProjects(P({ q: TAG, page: "9" }), 10);
     expect("A page past the end shows the last page", p9.page === 3 && p9.rows.length === 2);
-    const allPages = new Set([...(await listProjects(P({ q: TAG, page: "1" }))).rows, ...(await listProjects(P({ q: TAG, page: "2" }))).rows, ...p3.rows].map((r) => r.id));
+    const allPages = new Set([...(await listProjects(P({ q: TAG, page: "1" }), 10)).rows, ...(await listProjects(P({ q: TAG, page: "2" }), 10)).rows, ...p3.rows].map((r) => r.id));
     expect("Pages don't repeat or skip projects", allPages.size === 22);
 
     expect("Search by vertical name (case-insensitive)", (await listProjects(P({ q: "zz list check", state: "all" }))).total === 23 && (await listProjects(P({ q: "WATER" }))).rows.every((r) => r.program.vertical.name === "Water and Sanitation" || /water/i.test(r.name + r.location)));

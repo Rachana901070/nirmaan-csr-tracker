@@ -30,19 +30,20 @@ const ORDER: Record<Sort, Prisma.ProjectOrderByWithRelationInput[]> = {
   end: [{ endDate: "asc" }, { name: "asc" }],
 };
 
-export async function listProjects(p: ProjectListParams) {
+/** pageSize is only overridden by the check script, to test paging with a small set. */
+export async function listProjects(p: ProjectListParams, pageSize: number = PAGE_SIZE) {
   const where = projectWhere(p);
   const [total, byState] = await Promise.all([
     db.project.count({ where }),
     db.project.groupBy({ by: ["state"], _count: { _all: true } }),
   ]);
-  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const pages = Math.max(1, Math.ceil(total / pageSize));
   const page = Math.min(p.page, pages); // e.g. after deleting the last project on the last page
   const projects = await db.project.findMany({
     where,
     orderBy: ORDER[p.sort],
-    skip: (page - 1) * PAGE_SIZE,
-    take: PAGE_SIZE,
+    skip: (page - 1) * pageSize,
+    take: pageSize,
     include: {
       operationsManager: { select: { name: true } },
       program: { select: { name: true, slug: true, vertical: { select: { name: true, slug: true } } } },

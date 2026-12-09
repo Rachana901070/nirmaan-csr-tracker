@@ -2,7 +2,7 @@
 
 // Progress update form (plan T8, W1): status buttons, short note, optional activities,
 // expected date when Delayed. Checked in the browser with the same Zod rules the API uses.
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { progressUpdateSchema, fieldErrorsOf, STATUS_LABELS, type FieldErrors } from "@/lib/validation";
@@ -10,6 +10,8 @@ import { MilestoneStatus } from "@/generated/prisma/enums";
 import { newRequestId } from "@/lib/request-id";
 import { PhotoPicker, uploadPhotos, type PickedPhoto } from "@/components/evidence/photo-picker";
 import type { SuggestResult } from "@/lib/ai/suggest";
+import { VoiceRecorder } from "@/components/voice/voice-recorder";
+import { takeCarriedNote } from "@/components/voice/carry-note";
 
 const STATUS_ORDER: MilestoneStatus[] = ["NOT_STARTED", "ON_TRACK", "AT_RISK", "DELAYED", "COMPLETED"];
 
@@ -29,12 +31,15 @@ type Props = {
   latestEntryId: string | null;
   /** AI2 switch (config.ai.enabled). Off -> no quick-note box; the form is exactly as in W1. */
   aiEnabled?: boolean;
+  /** E2 switch (config.voice.enabled): the microphone in the quick-note box. */
+  voiceEnabled?: boolean;
+  voiceMaxSeconds?: number;
 };
 
 const inputClass =
   "w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-base shadow-sm outline-none transition-colors focus:border-brand focus:ring-2 focus:ring-brand/15";
 
-export function UpdateForm({ milestoneId, milestoneTitle, currentStatus, latestEntryId, aiEnabled = false }: Props) {
+export function UpdateForm({ milestoneId, milestoneTitle, currentStatus, latestEntryId, aiEnabled = false, voiceEnabled = false, voiceMaxSeconds = 60 }: Props) {
   const router = useRouter();
   // One ID per form; reused if the user retries after an error, so a retry can never save twice (E1).
   const [requestId] = useState(newRequestId);
@@ -58,9 +63,13 @@ export function UpdateForm({ milestoneId, milestoneTitle, currentStatus, latestE
   const [ai, setAi] = useState<SuggestResult | null>(null);
   const [aiError, setAiError] = useState<string | null>(null);
   const suggested = ai?.status === "SUCCESS" ? ai.suggestion : null;
+  // E2: where the quick note came from, so a voice note carries a "check names and numbers" reminder.
+  const [fromVoice, setFromVoice] = useState(false);
+  const [voiceBusy, setVoiceBusy] = useState(false);
+  const quickNoteRef = useRef<HTMLTextAreaElement>(null);
 
-  async function suggest() {
-    if (suggesting || !quickNote.trim()) return;
+  async function suggest(text: string = quickNote) {
+    if (suggesting || !text.trim()) return;
     setSuggesting(true);
     setAiError(null);
     if (suggested && ai) void fetch(`/api/milestones/${milestoneId}/suggest/discard`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ runId: ai.runId }) });
@@ -68,7 +77,7 @@ export function UpdateForm({ milestoneId, milestoneTitle, currentStatus, latestE
       const res = await fetch(`/api/milestones/${milestoneId}/suggest`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ quickNote }),
+        body: JSON.stringify({ quickNote: text }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -91,6 +100,24 @@ export function UpdateForm({ milestoneId, milestoneTitle, currentStatus, latestE
       setSuggesting(false);
     }
   }
+
+  // E3 hand-off: a note confirmed on My milestones arrives in this browser's session storage (never the URL).
+  // It fills the quick note and runs the suggestion once (V9). Nothing is saved until the person presses Save.
+  useEffect(() => {
+    if (!aiEnabled) return;
+    // Deferred one tick so React's development double-run can't use the note twice; it is removed once read.
+    const t = setTimeout(() => {
+      const text = takeCarriedNote(milestoneId);
+      if (!text) return;
+      setQuickNote(text);
+      setFromVoice(true);
+      void suggest(text);
+    }, 0);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [milestoneId, aiEnabled]);
+
+  const onVoiceBusy = useCallback((b: boolean) => setVoiceBusy(b), []);
 
   function clearSuggestion() {
     if (ai) void fetch(`/api/milestones/${milestoneId}/suggest/discard`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ runId: ai.runId }) });
@@ -188,17 +215,44 @@ export function UpdateForm({ milestoneId, milestoneTitle, currentStatus, latestE
       {aiEnabled && (
         <section aria-label="Quick note" className="space-y-2 rounded-xl border border-violet-200 bg-violet-50/50 p-3">
           <label htmlFor="quickNote" className="block text-sm font-semibold">
-            In a hurry? Type a quick note <span className="font-normal text-muted-foreground">(optional)</span>
+            In a hurry? {voiceEnabled ? "Type or say" : "Type"} a quick note <span className="font-normal text-muted-foreground">(optional)</span>
           </label>
+          {voiceEnabled && (
+            <VoiceRecorder
+              endpoint="/api/voice/transcribe"
+              fields={{ milestoneId }}
+              maxSeconds={voiceMaxSeconds}
+              idleLabel="Record voice note"
+              hint="Telugu, Hindi, Kannada, Tamil, Marathi or English. Avoid beneficiaries' names."
+              onReply={(r) => {
+                setQuickNote(r.text);
+                setFromVoice(true);
+              }}
+              onRejectedText={(t) => {
+                setQuickNote(t);
+                setFromVoice(true);
+              }}
+              onTypeInstead={() => quickNoteRef.current?.focus()}
+              onBusyChange={onVoiceBusy}
+            />
+          )}
           <textarea
             id="quickNote"
-            rows={2}
+            ref={quickNoteRef}
+            rows={fromVoice ? 3 : 2}
+            maxLength={1000}
             value={quickNote}
             onChange={(e) => setQuickNote(e.target.value)}
             placeholder="e.g. cement late again, 2 of 5 blocks done, should finish by 30 dec"
             className={inputClass}
+            aria-describedby={fromVoice ? "quickNote-voice" : undefined}
           />
-          <Button type="button" variant="outline" className="w-full" disabled={suggesting || !quickNote.trim()} onClick={suggest}>
+          {fromVoice && quickNote.trim() && (
+            <p id="quickNote-voice" className="text-xs text-muted-foreground">
+              From your voice note, in English. Check names and numbers, and edit anything that&apos;s wrong, before continuing.
+            </p>
+          )}
+          <Button type="button" variant="outline" className="w-full" disabled={suggesting || voiceBusy || !quickNote.trim()} onClick={() => void suggest()}>
             {suggesting ? "AI is suggesting… (up to 20 s)" : suggested ? "Suggest again" : "Fill the form from my note (AI)"}
           </Button>
           {aiError && <p role="alert" className="text-sm text-red-800">{aiError}</p>}

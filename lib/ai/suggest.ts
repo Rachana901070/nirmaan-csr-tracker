@@ -8,7 +8,7 @@ import { config } from "@/lib/config";
 import { formatDate, localDateKey } from "@/lib/freshness";
 import { STATUS_LABELS } from "@/lib/validation/common";
 import type { AiRunStatus } from "@/generated/prisma/enums";
-import { suggestUpdateFields } from "./client";
+import { checkNote } from "@/lib/voice/gate";
 import { checkSuggestion } from "./suggest-checks";
 import type { SuggestInput, SuggestOutput } from "./suggest-prompt";
 
@@ -23,7 +23,10 @@ export type SuggestResult = {
 
 const KEEP = "Fill in the form as usual.";
 
-export async function runSuggestion(user: CurrentUser, milestoneId: string, quickNote: string): Promise<SuggestResult> {
+/** The model call, injected so the check scripts can count calls without a network (E2/E3 no-LLM proofs). */
+export type SuggestFn = (input: SuggestInput) => ReturnType<typeof import("./client").suggestUpdateFields>;
+
+export async function runSuggestionWith(suggest: SuggestFn, user: CurrentUser, milestoneId: string, quickNote: string): Promise<SuggestResult> {
   const m = await db.milestone.findUniqueOrThrow({
     where: { id: milestoneId },
     select: {
@@ -43,13 +46,21 @@ export async function runSuggestion(user: CurrentUser, milestoneId: string, quic
   };
   const base = { feature: "SUGGEST_UPDATE" as const, model: config.ai.model, userId: user.id, input };
 
+  // V11: the same deterministic gate as voice notes, before any model call. Typed or spoken, a note with no
+  // progress in it ("hello", "asdf", "testing testing") is refused here and never reaches the model.
+  const gate = checkNote(quickNote);
+  if (!gate.ok) {
+    const run = await db.aiRun.create({ data: { ...base, status: "INPUT_REJECTED", errorMessage: gate.reason } });
+    return { runId: run.id, status: "INPUT_REJECTED", message: `${gate.message} ${KEEP}`, suggestion: null, problems: [], adjustments: [] };
+  }
+
   if (!config.ai.enabled) {
     const run = await db.aiRun.create({ data: { ...base, status: "DISABLED" } });
     return { runId: run.id, status: "DISABLED", message: `AI suggestions are switched off. ${KEEP}`, suggestion: null, problems: [], adjustments: [] };
   }
 
   const started = Date.now();
-  const r = await suggestUpdateFields(input);
+  const r = await suggest(input);
   const latencyMs = Date.now() - started;
 
   if (!r.ok) {
@@ -83,4 +94,10 @@ export async function runSuggestion(user: CurrentUser, milestoneId: string, quic
     problems: checked.problems,
     adjustments: checked.adjustments,
   };
+}
+
+/** The app's entry point. The model client is loaded only here, so check scripts can import runSuggestionWith alone. */
+export async function runSuggestion(user: CurrentUser, milestoneId: string, quickNote: string): Promise<SuggestResult> {
+  const { suggestUpdateFields } = await import("./client");
+  return runSuggestionWith(suggestUpdateFields, user, milestoneId, quickNote);
 }

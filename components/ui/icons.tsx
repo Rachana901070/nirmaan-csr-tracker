@@ -345,3 +345,23 @@ export const IconAccessibility = (p: IconProps) => (
     <path d="M13.76 17.5a5 5 0 0 0-6.88-6" />
   </Svg>
 );
+
+// Voice notes (E2, E3)
+export const IconMic = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+    <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+    <line x1="12" x2="12" y1="19" y2="22" />
+  </Svg>
+);
+export const IconSquare = (p: IconProps) => (
+  <Svg {...p}>
+    <rect width="14" height="14" x="5" y="5" rx="2" />
+  </Svg>
+);
+export const IconRotateCcw = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+    <path d="M3 3v5h5" />
+  </Svg>
+);

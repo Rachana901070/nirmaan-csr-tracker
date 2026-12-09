@@ -2,6 +2,7 @@
 // My milestones redesign (layout A): a compact figure strip, one always-open "Needs attention" list across projects,
 // then one fold-out card per project with its milestones as compact rows. Order comes from sortForOpsHome.
 // Operations Managers record progress only; Partnerships define milestones (decision A14 change), so no manage links.
+// E3: a Quick voice update strip under the figures (hidden when AI or voice is switched off).
 import { requirePageUser } from "@/lib/access";
 import { getMilestoneStatuses, needsAttention, sortForOpsHome } from "@/lib/status";
 import { AppShell } from "@/components/shell/app-shell";
@@ -16,6 +17,10 @@ import { StatusBadge } from "@/components/status-badge";
 import { formatDateTime } from "@/lib/freshness";
 import { db } from "@/lib/db";
 import { PROGRAM_SELECT } from "@/lib/hierarchy/types";
+import { config } from "@/lib/config";
+import { STATUS_LABELS } from "@/lib/validation/common";
+import { QuickVoiceUpdate } from "@/components/voice/quick-voice-update";
+import type { PickerGroup } from "@/components/voice/manual-picker";
 
 export const metadata = { title: "My milestones" };
 
@@ -40,6 +45,15 @@ export default async function OpsHome({ searchParams }: PageProps<"/ops">) {
   // Milestone rows cover active projects only (as before); on-hold and completed projects keep their manage link.
   const activeProjects = myProjects.filter((p) => p.state === "ACTIVE");
   const otherProjects = myProjects.filter((p) => p.state !== "ACTIVE");
+  // E3: the milestones a voice note may go to, for "Choose by hand" (rows already cover active projects only).
+  const pickerGroups: PickerGroup[] = activeProjects
+    .map((p) => ({
+      projectId: p.id,
+      projectName: p.name,
+      milestones: rows.filter((r) => r.project.id === p.id).map((r) => ({ id: r.milestone.id, title: r.milestone.title, status: r.latest ? STATUS_LABELS[r.latest.status] : "No update yet" })),
+    }))
+    .filter((g) => g.milestones.length > 0);
+  const showVoice = config.ai.enabled && config.voice.enabled && pickerGroups.length > 0;
   const { saved } = await searchParams;
   const justSaved = typeof saved === "string" ? rows.find((r) => r.milestone.id === saved) : undefined;
   const figures = [
@@ -77,6 +91,8 @@ export default async function OpsHome({ searchParams }: PageProps<"/ops">) {
             </div>
           ))}
         </dl>
+
+        {showVoice && <QuickVoiceUpdate maxSeconds={config.voice.maxSeconds} groups={pickerGroups} />}
 
         {justSaved?.latest && (
           <Notice

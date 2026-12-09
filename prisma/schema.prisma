@@ -56,6 +56,7 @@ enum AlertType {
 enum AiFeature {
   DONOR_NARRATIVE // AI1
   SUGGEST_UPDATE // AI2 (stretch)
+  VOICE_TRANSCRIBE // voice notes: one speech-to-text call (E2, E3). Audio is never stored (V4); only the English text.
 }
 
 enum AiRunStatus {
@@ -64,6 +65,7 @@ enum AiRunStatus {
   TIMEOUT
   ERROR
   DISABLED // AI switch off, template used
+  INPUT_REJECTED // the deterministic gate refused the input, so no LLM call was made (V11)
 }
 
 // TC22: what the person did with an AI draft.

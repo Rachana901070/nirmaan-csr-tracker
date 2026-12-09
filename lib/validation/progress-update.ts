@@ -27,16 +27,13 @@ export const progressUpdateSchema = z
       });
     }
     if (data.correctsId && !data.correctionReason) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["correctionReason"],
-        message: "Say why you are correcting the earlier entry.",
-      });
+      ctx.addIssue({ code: "custom", path: ["correctionReason"], message: "Say why you are correcting the earlier entry." });
     }
   });
 
 export type ProgressUpdateInput = z.infer<typeof progressUpdateSchema>;
 
 /** AI2: the quick note sent for suggestions. */
-export const suggestRequestSchema = z.object({ quickNote: requiredText("A quick note", 500) });
+// V5: quick note raised from 500 to 1,000 characters for voice notes.
+export const suggestRequestSchema = z.object({ quickNote: requiredText("A quick note", 1000) });
 export const suggestDiscardSchema = z.object({ runId: idSchema });

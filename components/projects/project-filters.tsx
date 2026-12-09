@@ -3,7 +3,7 @@
 // so the view survives refresh and the back button, and the server does the filtering.
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { IconSearch, IconXCircle } from "@/components/ui/icons";
+import { IconChevronDown, IconSearch, IconSliders, IconXCircle } from "@/components/ui/icons";
 import { FilterBox, filterSelectClass } from "@/components/ui/filter-box";
 import {
   SORTS, SORT_LABELS, STATE_FILTERS, STATE_FILTER_LABELS, hasActiveFilters, projectsHref, type ProjectListParams,
@@ -15,6 +15,9 @@ type Vertical = { slug: string; name: string; programs: { slug: string; name: st
 export function ProjectFilters({ params, donors, opsManagers, verticals }: { params: ProjectListParams; donors: Option[]; opsManagers: Option[]; verticals: Vertical[] }) {
   const router = useRouter();
   const [q, setQ] = useState(params.q);
+  // E1: on small screens the six filters fold behind a "Filters" button, so the list starts near the top.
+  const [showFilters, setShowFilters] = useState(false);
+  const activeCount = [params.vertical, params.program, params.donor, params.ops].filter(Boolean).length + (params.state !== "current" ? 1 : 0);
   const first = useRef(true);
 
   const go = (change: Partial<ProjectListParams>) => router.replace(projectsHref(params, { ...change, page: 1 }), { scroll: false });
@@ -46,7 +49,14 @@ export function ProjectFilters({ params, donors, opsManagers, verticals }: { par
           <input type="search" className="h-full w-full rounded-xl bg-transparent py-3 pl-10 pr-3 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus-visible:outline-none"
             value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search projects, programs, places" />
         </label>
-        <div className="grid flex-1 grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6">
+        <button type="button" onClick={() => setShowFilters(!showFilters)} aria-expanded={showFilters} aria-controls="project-filter-grid"
+          className="flex items-center gap-2 rounded-xl px-1 text-sm font-medium text-slate-700 md:hidden">
+          <IconSliders size={16} className="text-slate-500" />
+          Filters and sort
+          {activeCount > 0 && <span className="rounded-full bg-brand-soft px-1.5 text-xs font-semibold text-brand-strong">{activeCount}</span>}
+          <IconChevronDown size={16} aria-hidden="true" className={`ml-auto text-slate-500 transition-transform motion-reduce:transition-none ${showFilters ? "rotate-180" : ""}`} />
+        </button>
+        <div id="project-filter-grid" className={`${showFilters ? "grid" : "hidden"} flex-1 grid-cols-2 gap-2 md:grid md:grid-cols-3 xl:grid-cols-6`}>
           <FilterBox label="Vertical">
             <select className={filterSelectClass} value={params.vertical} onChange={(e) => setVertical(e.target.value)}>
               <option value="">All verticals</option>
