@@ -38,7 +38,7 @@ export function PlannedActivitiesInput({
   return (
     <fieldset className="space-y-1.5">
       <legend className="text-xs font-medium">
-        Planned activities <span className="font-normal text-muted-foreground">(optional, shown to the Operations Manager)</span>
+        Planned activities <span className="font-normal text-muted-foreground">(optional)</span>
       </legend>
       {value.length > 0 && (
         <ol className="space-y-1.5">

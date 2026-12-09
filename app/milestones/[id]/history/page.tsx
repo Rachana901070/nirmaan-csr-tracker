@@ -7,7 +7,6 @@ import { getMilestoneHistory, type HistoryEvent } from "@/lib/history";
 import { formatDate, formatDateTime } from "@/lib/freshness";
 import { AppShell } from "@/components/shell/app-shell";
 import { PageHeader } from "@/components/ui/page-header";
-import { programLabel } from "@/lib/hierarchy/types";
 import { EmptyState } from "@/components/ui/empty-state";
 import { StatusBadge } from "@/components/status-badge";
 import { EvidenceGallery } from "@/components/evidence/evidence-gallery";
@@ -41,13 +40,12 @@ export default async function MilestoneHistoryPage({ params }: PageProps<"/miles
       <div className="space-y-5">
         <PageHeader
           back={back}
-          eyebrow={`${programLabel(milestone.project.program)} › ${milestone.project.name} · ${milestone.project.location}`}
+          eyebrow={milestone.project.name}
           title={`History: ${milestone.title}`}
           description={
             <>
               Planned for {formatDate(milestone.plannedDueDate)} · {updateCount} update{updateCount === 1 ? "" : "s"}
-              {correctionCount ? ` · ${correctionCount} correction${correctionCount === 1 ? "" : "s"}` : ""}. Nothing here is ever
-              edited or deleted; a mistake is fixed by a new entry.
+              {correctionCount ? ` · ${correctionCount} correction${correctionCount === 1 ? "" : "s"}` : ""}
             </>
           }
         />
@@ -93,10 +91,10 @@ function Event({ event: e, isLatest, photos }: { event: HistoryEvent; isLatest: 
       <span className="absolute -left-[23px] top-4 size-3 rounded-full border-2 border-white bg-brand" aria-hidden />
       <div className="flex flex-wrap items-center gap-2">
         <StatusBadge status={e.status} />
-        {isLatest && <span className="text-[11px] font-semibold uppercase tracking-wide">Current</span>}
-        {e.corrects && <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-medium text-amber-900">Correction</span>}
-        {e.correctedAt && <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-700">Corrected later</span>}
-        {e.aiAssisted && <span className="rounded bg-violet-50 px-1.5 py-0.5 text-[11px] font-medium text-violet-900">AI-assisted, confirmed</span>}
+        {isLatest && <span className="text-badge font-semibold uppercase tracking-wide">Current</span>}
+        {e.corrects && <span className="rounded bg-amber-100 px-1.5 py-0.5 text-badge font-medium text-amber-900">Correction</span>}
+        {e.correctedAt && <span className="rounded bg-slate-100 px-1.5 py-0.5 text-badge font-medium text-slate-700">Corrected later</span>}
+        {e.aiAssisted && <span className="rounded bg-violet-50 px-1.5 py-0.5 text-badge font-medium text-violet-900">AI-assisted, confirmed</span>}
       </div>
       <p className={`mt-2 break-words ${e.correctedAt ? "line-through decoration-slate-400" : ""}`}>{e.note}</p>
       {e.activitiesDone && <p className="mt-1 text-xs text-slate-700">Activities: {e.activitiesDone}</p>}

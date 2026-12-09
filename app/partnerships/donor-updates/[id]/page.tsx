@@ -192,7 +192,7 @@ export default async function DonorUpdatePage({ params }: PageProps<"/partnershi
 
         <div className="space-y-3">
           <AccordionSection id="sources" title={`Built from ${sources.length} recorded entr${sources.length === 1 ? "y" : "ies"}`} icon={<IconListChecks size={18} />}
-            description="Internal: the progress updates this report was built from. Not part of the export." bodyClassName="p-0">
+            description="Internal. Not part of the export." bodyClassName="p-0">
             <ul className="divide-y divide-slate-100 text-sm">
               {sources.map((s) => (
                 <li key={s.id} className="px-4 py-2">
@@ -210,7 +210,7 @@ export default async function DonorUpdatePage({ params }: PageProps<"/partnershi
           </AccordionSection>
 
           <AccordionSection id="audit" title="Audit trail" count={auditRows.length} icon={<IconClock size={18} />}
-            description="Internal: every action on this report, with who and when. Not part of the export." bodyClassName="p-0">
+            description="Internal. Not part of the export." bodyClassName="p-0">
             <ol className="divide-y divide-slate-100 text-sm">
               {auditRows.map((a) => (
                 <li key={a.id} className="px-4 py-2">

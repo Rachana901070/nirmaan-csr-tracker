@@ -14,18 +14,18 @@ import { DoneNotice } from "@/components/removal/notice";
 import { Reveal } from "@/components/projects/reveal";
 import { ProjectFilters } from "@/components/projects/project-filters";
 import { ProjectRow } from "@/components/projects/project-row";
-import { SummaryRow, SummaryTile, type TileTone } from "@/components/ui/summary-tile";
+import { KpiStrip, type KpiTone } from "@/components/ui/kpi-strip";
 import { Pagination } from "@/components/ui/pagination";
 import { EmptyState } from "@/components/ui/empty-state";
 import { IconArchive, IconCheckCircle, IconFolder, IconLayers, IconSearch, IconZap } from "@/components/ui/icons";
 
 const TILE_ICON: Record<string, React.ReactNode> = {
-  Total: <IconLayers size={18} />,
-  Active: <IconZap size={18} />,
-  Completed: <IconCheckCircle size={18} />,
-  Archived: <IconArchive size={18} />,
+  Total: <IconLayers size={14} />,
+  Active: <IconZap size={14} />,
+  Completed: <IconCheckCircle size={14} />,
+  Archived: <IconArchive size={14} />,
 };
-const TILE_TONE: Record<string, TileTone> = { Total: "teal", Active: "green", Completed: "sky", Archived: "slate" };
+const TILE_TONE: Record<string, KpiTone> = { Total: "teal", Active: "green", Completed: "sky", Archived: "slate" };
 
 export const metadata = { title: "Projects" };
 
@@ -58,17 +58,16 @@ export default async function ProjectsSetupPage({ searchParams }: PageProps<"/pa
         <PageHeader
           icon={<IconFolder size={22} />}
           title="Projects"
-          description="Set up projects, donor links and each project's milestones. The assigned Operations Manager records progress."
+          description="Set up projects, donor links and milestones."
         />
         <DoneNotice done={sp.done} />
 
-        <SummaryRow label="Project counts" hero={{ icon: <IconFolder size={24} />, title: "Summary", subtitle: "Project portfolio at a glance" }}>
-          {tiles.map((t) => (
-            <SummaryTile key={t.label} href={projectsHref({ ...view, state: t.state, page: 1 })} active={params.state === t.state}
-              icon={TILE_ICON[t.label]} tone={TILE_TONE[t.label]} label={t.label === "Total" ? "Projects" : t.label} value={t.value} />
-          ))}
-        </SummaryRow>
-        {summary.onHold > 0 && <p className="text-xs text-muted-foreground">{summary.onHold} on hold (included in Projects).</p>}
+        {/* Compact counts (portal refinements): each one filters the list, as the tiles did. */}
+        <KpiStrip as="nav" title="Project counts" items={tiles.map((t) => ({
+          label: t.label === "Total" ? "Projects" : t.label, value: t.value, tone: TILE_TONE[t.label], icon: TILE_ICON[t.label],
+          href: projectsHref({ ...view, state: t.state, page: 1 }), active: params.state === t.state,
+        }))} />
+        {summary.onHold > 0 && <p className="text-meta text-muted-foreground">{summary.onHold} on hold (included in Projects).</p>}
 
         <div className="flex flex-wrap items-center gap-2">
           <Reveal label="+ New project" title="New project" variant="primary">
@@ -82,9 +81,8 @@ export default async function ProjectsSetupPage({ searchParams }: PageProps<"/pa
         <ProjectFilters params={view} donors={donors} opsManagers={opsManagers}
           verticals={tree.map((v) => ({ slug: v.slug, name: v.name, programs: v.programs.map((x) => ({ slug: x.slug, name: x.name })) }))} />
 
-        <p className={summary.total === 0 ? "sr-only" : "text-sm text-slate-600"} aria-live="polite">
+        <p className={summary.total === 0 ? "sr-only" : "text-body text-slate-600"} aria-live="polite">
           {total === 0 ? (summary.total === 0 ? "No projects yet." : "No projects match.") : `Showing ${first}–${last} of ${total} project${total === 1 ? "" : "s"}${filtered ? " matching your filters" : ""}.`}
-          {rows.length > 0 && <span className="text-slate-500"> Select a project to see its details and actions.</span>}
         </p>
 
         {rows.length === 0 ? (
@@ -103,10 +101,10 @@ export default async function ProjectsSetupPage({ searchParams }: PageProps<"/pa
         ) : (
           <div className="overflow-hidden rounded-2xl border border-slate-200/70 bg-white shadow-card">
             {/* Column labels for the compact rows (E1); hidden on small screens where each row stacks. */}
-            <div aria-hidden="true" className="hidden grid-cols-[1rem_minmax(0,1.6fr)_minmax(0,1fr)_minmax(9rem,14rem)] gap-x-3 border-b border-slate-200 bg-slate-50/70 px-4 py-2 text-[11px] font-medium uppercase tracking-wide text-slate-500 md:grid">
+            <div aria-hidden="true" className="hidden grid-cols-[1rem_minmax(0,2fr)_minmax(0,1.1fr)_minmax(8rem,12rem)] gap-x-3 border-b border-slate-200 bg-slate-50/70 px-4 py-2 text-badge font-semibold uppercase tracking-wide text-slate-500 md:grid">
               <span />
               <span>Project</span>
-              <span>Location</span>
+              <span className="truncate">Location · donors</span>
               <span>Milestones completed</span>
             </div>
             <ul className="divide-y divide-slate-100" aria-label="Projects">
@@ -120,7 +118,7 @@ export default async function ProjectsSetupPage({ searchParams }: PageProps<"/pa
         {pages > 1 && (
           <div className="space-y-2 pt-2">
             <Pagination page={page} pages={pages} href={(n) => projectsHref(view, { page: n })} />
-            <p className="text-center text-xs text-slate-500">Page {page} of {pages}</p>
+            <p className="text-center text-meta text-slate-500">Page {page} of {pages}</p>
           </div>
         )}
       </div>

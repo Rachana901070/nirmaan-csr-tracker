@@ -19,7 +19,7 @@ export function RemoveEvidenceButton({ id, caption }: { id: string; caption: str
     router.refresh();
   }
   return (
-    <div className="text-[11px]">
+    <div className="text-badge">
       {stage === "idle" ? (
         <button type="button" onClick={() => setStage("confirm")} className="font-medium text-red-700 hover:underline" aria-label={`Remove photo: ${caption}`}>
           Remove

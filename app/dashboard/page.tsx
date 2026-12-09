@@ -45,8 +45,8 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
           title="Dashboard"
           description={
             c.projects.length === 0
-              ? "How active projects are doing, calculated from what Operations Managers record."
-              : `How the ${c.projects.length} active project${c.projects.length === 1 ? " is" : "s are"} doing, calculated from what Operations Managers recorded. Changes compare with ${TREND_DAYS} days ago.`
+              ? "How active projects are doing."
+              : `${c.projects.length} active project${c.projects.length === 1 ? "" : "s"} · changes since ${TREND_DAYS} days ago`
           }
         />
 
@@ -54,7 +54,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
           verticals={tree.map((v) => ({ slug: v.slug, name: v.name, programs: v.programs.map((x) => ({ slug: x.slug, name: x.name })) }))} />
         {(filtered || h.ignored) && (
           <p className="-mt-2 text-xs text-slate-500" aria-live="polite">
-            {filtered && <>Showing: <span className="font-medium text-slate-700">{scope}</span>. Every figure below counts these projects only.</>}
+            {filtered && <>Showing: <span className="font-medium text-slate-700">{scope}</span>. Figures below count these projects only.</>}
             {h.ignored && <span className="ml-1 text-amber-800">Some filters in the link weren&apos;t recognised and were ignored.</span>}
           </p>
         )}
@@ -83,8 +83,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
         <>
 
         <Notice tone="info" title="Project health uses a provisional rule">
-          Worst milestone wins: off track if any milestone is delayed or overdue; needs attention if any is at risk or has had no update in{" "}
-          {config.staleDays}+ days. Nirmaan still needs to confirm this rule.
+          Off track if any milestone is delayed or overdue; needs attention if any is at risk or has no update in {config.staleDays}+ days.
         </Notice>
 
         <section aria-labelledby="kpi-title" className="space-y-3">
@@ -113,7 +112,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
                   Off track: {c.healthCounts.OFF_TRACK} now, {p.healthCounts.OFF_TRACK} thirty days ago
                 </p>
               </div>
-              <span className="shrink-0 whitespace-nowrap rounded-md bg-amber-50 px-1.5 py-0.5 text-[11px] font-medium text-amber-900 ring-1 ring-inset ring-amber-200">Provisional rule</span>
+              <span className="shrink-0 whitespace-nowrap rounded-md bg-amber-50 px-1.5 py-0.5 text-badge font-medium text-amber-900 ring-1 ring-inset ring-amber-200">Provisional rule</span>
             </div>
             <HealthBar counts={c.healthCounts} />
           </section>
@@ -129,7 +128,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
                   {c.updatesInWindow} in the last {TREND_DAYS} days, {p.updatesInWindow} in the {TREND_DAYS} days before
                 </p>
               </div>
-              <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-600" title="Counted from saved entries">Recorded</span>
+              <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-badge font-medium text-slate-600" title="Counted from saved entries">Recorded</span>
             </div>
             <WeeklyActivity weeks={weeks} />
           </section>
@@ -139,9 +138,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
           <section aria-labelledby="groups-title" className={card}>
             <div className="mb-3">
               <h2 id="groups-title" className="font-semibold text-slate-900">{groupBy === "vertical" ? "By vertical" : `${h.vertical!.name} by program`}</h2>
-              <p className="text-sm text-slate-600">
-                Active projects only. A project needs attention when its health is off track or needs attention. Select a row to filter.
-              </p>
+              <p className="text-sm text-slate-600">Select a row to filter.</p>
             </div>
             <GroupTable rows={groups} by={groupBy}
               hrefFor={(slug) => (groupBy === "vertical" ? `/dashboard?vertical=${slug}` : `/dashboard?vertical=${h.vertical!.slug}&program=${slug}`)} />
@@ -152,16 +149,12 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
           <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
             <div>
               <h2 id="projects-title" className="font-semibold text-slate-900">Projects, most urgent first</h2>
-              <p className="text-sm text-slate-600">Each label says which milestone caused it.</p>
             </div>
             <Link href={`/status${h.vertical ? `?vertical=${h.vertical.slug}${h.program ? `&program=${h.program.slug}` : ""}` : ""}`} className="text-sm font-medium text-brand-strong hover:underline">Open project status</Link>
           </div>
           <ProjectHealthList projects={c.projects} />
         </section>
 
-        <p className="text-xs text-slate-500">
-          Active projects only. Figures are recalculated each time you open this page; corrections count from the moment they were saved.
-        </p>
         </>
         )}
       </div>

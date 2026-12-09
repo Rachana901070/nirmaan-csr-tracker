@@ -8,11 +8,11 @@ export function FreshnessFlags({ freshness, className = "" }: { freshness: Fresh
   return (
     <span className={`inline-flex flex-wrap gap-1 ${className}`}>
       {freshness.isOverdue && (
-        <span className="rounded-full bg-red-600 px-2 py-0.5 text-[11px] font-semibold text-white">Overdue</span>
+        <span className="rounded-full bg-red-600 px-2 py-0.5 text-badge font-semibold text-white">Overdue</span>
       )}
       {freshness.isStale && (
         <span
-          className="rounded-full bg-orange-100 px-2 py-0.5 text-[11px] font-semibold text-orange-900 ring-1 ring-inset ring-orange-300"
+          className="rounded-full bg-orange-100 px-2 py-0.5 text-badge font-semibold text-orange-900 ring-1 ring-inset ring-orange-300"
           title={`Stale: no progress update for more than ${config.staleDays} days`}
         >
           No update in {freshness.daysSinceUpdate} days

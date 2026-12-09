@@ -99,16 +99,16 @@ export function NewDonorUpdateForm({ donors, today }: { donors: DonorOption[]; t
     }
   }
 
-  const input = "mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm shadow-sm outline-none transition-colors focus:border-brand";
-  const err = (k: string) => (errors[k]?.[0] ? <p className="mt-1 text-sm text-red-700">{errors[k]![0]}</p> : null);
-  const step = "flex size-5 shrink-0 items-center justify-center rounded-full bg-brand-soft text-[11px] font-semibold text-brand-strong";
+  const input = "mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-label shadow-sm outline-none transition-colors focus:border-brand";
+  const err = (k: string) => (errors[k]?.[0] ? <p className="mt-1 text-meta text-red-700">{errors[k]![0]}</p> : null);
+  const step = "flex size-5 shrink-0 items-center justify-center rounded-full bg-brand-soft text-badge font-semibold text-brand-strong";
 
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-4">
       {/* Order on a phone: donor, projects, period. On a wide screen the project list sits on the right. */}
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] lg:grid-rows-[auto_1fr]">
         <div className="lg:col-start-1 lg:row-start-1">
-          <label className="block text-xs font-medium text-slate-600">
+          <label className="block text-label font-medium text-slate-700">
             <span className="flex items-center gap-2"><span className={step}>1</span>Donor</span>
             <select className={input} value={donorId} onChange={(e) => void pickDonor(e.target.value)}>
               <option value="">Choose a donor…</option>
@@ -124,9 +124,9 @@ export function NewDonorUpdateForm({ donors, today }: { donors: DonorOption[]; t
         </div>
 
         <fieldset className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1">
-          <legend className="flex items-center gap-2 text-xs font-medium text-slate-600"><span className={step}>2</span>Projects</legend>
-          <div className="mt-1 rounded-xl border border-slate-200 bg-slate-50/60 p-3 text-sm">
-            {loaded.state === "idle" && <p className="text-slate-500">Choose a donor to see its linked projects.</p>}
+          <legend className="flex items-center gap-2 text-label font-medium text-slate-700"><span className={step}>2</span>Projects</legend>
+          <div className="mt-1 rounded-xl border border-slate-200 bg-slate-50/60 p-3 text-body">
+            {loaded.state === "idle" && <p className="text-slate-500">Choose a donor first.</p>}
             {loaded.state === "loading" && <p className="text-slate-500" aria-live="polite">Loading this donor&apos;s projects…</p>}
             {loaded.state === "error" && <p role="alert" className="text-red-700">{loaded.message}</p>}
             {noProjects && (
@@ -154,7 +154,7 @@ export function NewDonorUpdateForm({ donors, today }: { donors: DonorOption[]; t
                         <span className="sr-only">Search this donor&apos;s projects</span>
                         <IconSearch size={14} aria-hidden="true" className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-slate-400" />
                         <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search projects, programs, places"
-                          className="h-9 w-full rounded-lg border border-slate-300 bg-white pr-2 pl-8 text-sm outline-none focus:border-brand" />
+                          className="h-10 w-full rounded-lg border border-slate-300 bg-white pr-2 pl-8 text-label outline-none focus:border-brand" />
                       </label>
                     )}
                     <ul className="max-h-56 space-y-1 overflow-y-auto pr-1" aria-label="Linked projects">
@@ -165,7 +165,7 @@ export function NewDonorUpdateForm({ donors, today }: { donors: DonorOption[]; t
                               checked={chosen.has(p.id)} onChange={() => toggle(p.id)} />
                             <span className="min-w-0">
                               <span className="block break-words font-medium text-slate-900">{p.name}</span>
-                              <span className="block truncate text-xs text-slate-500">
+                              <span className="block truncate text-meta text-slate-500">
                                 {p.vertical} › {p.program} · {p.location}{p.milestones === 0 ? " · no milestones yet" : ""}
                               </span>
                             </span>
@@ -184,14 +184,14 @@ export function NewDonorUpdateForm({ donors, today }: { donors: DonorOption[]; t
 
         <div className="lg:col-start-1 lg:row-start-2">
             <fieldset>
-              <legend className="flex items-center gap-2 text-xs font-medium text-slate-600"><span className={step}>3</span>Reporting period</legend>
+              <legend className="flex items-center gap-2 text-label font-medium text-slate-700"><span className={step}>3</span>Reporting period</legend>
               <div className="mt-1 grid grid-cols-2 gap-2">
-                <label className="block text-xs text-slate-600">
+                <label className="block text-meta text-slate-600">
                   From
                   <input type="date" className={input} value={periodStart} onChange={(e) => { setPeriodStart(e.target.value); setErrors({}); }} />
                   {err("periodStart")}
                 </label>
-                <label className="block text-xs text-slate-600">
+                <label className="block text-meta text-slate-600">
                   To
                   <input type="date" className={input} value={periodEnd} onChange={(e) => { setPeriodEnd(e.target.value); setErrors({}); }} />
                   {err("periodEnd")}
@@ -201,9 +201,9 @@ export function NewDonorUpdateForm({ donors, today }: { donors: DonorOption[]; t
         </div>
       </div>
 
-      {formError && <p role="alert" className="text-sm text-red-700">{formError}</p>}
+      {formError && <p role="alert" className="text-body text-red-700">{formError}</p>}
       {donors.length === 0 && (
-        <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-700">
+        <p className="rounded-xl bg-slate-50 p-3 text-body text-slate-700">
           No donors yet. Add one with <strong>Add donor</strong> on the{" "}
           <Link href="/partnerships/projects" className="font-medium text-brand-strong underline underline-offset-4">Projects</Link> page first.
         </p>
@@ -213,7 +213,6 @@ export function NewDonorUpdateForm({ donors, today }: { donors: DonorOption[]; t
           <span className={step + " bg-white/20 text-current"}>4</span>
           {busy ? "Generating draft…" : "Generate draft"}
         </Button>
-        <p className="text-xs text-muted-foreground">Built only from recorded entries. You review and approve it next.</p>
       </div>
     </form>
   );

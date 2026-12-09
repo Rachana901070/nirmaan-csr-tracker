@@ -4,12 +4,13 @@
 // No server code here, so client components can import it.
 import type { Role } from "@/generated/prisma/enums";
 
-export type NavIcon = "dashboard" | "work" | "status" | "projects" | "donorUpdates" | "import" | "alerts";
+export type NavIcon = "dashboard" | "work" | "status" | "projects" | "donorUpdates" | "import" | "alerts" | "reports";
 export type NavItem = { href: string; label: string; icon: NavIcon };
 
 export const NAV_BY_ROLE: Record<Role, NavItem[]> = {
   OPERATIONS_MANAGER: [
     { href: "/ops", label: "My milestones", icon: "work" },
+    { href: "/ops/reports", label: "Project reports", icon: "reports" }, // portal refinements, section 9
   ],
   PARTNERSHIPS: [
     { href: "/status", label: "Project status", icon: "status" },

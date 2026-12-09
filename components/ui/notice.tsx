@@ -29,7 +29,7 @@ export function Notice({
       <Icon size={18} className={`mt-px shrink-0 ${t.iconClass}`} />
       <div className="min-w-0 space-y-1">
         {title && <p className="font-medium">{title}</p>}
-        {children && <div className={title ? "text-[13px]" : ""}>{children}</div>}
+        {children && <div className={title ? "text-[13px] lg:text-meta" : ""}>{children}</div>}
       </div>
     </div>
   );

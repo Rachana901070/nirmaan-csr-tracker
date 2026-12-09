@@ -16,7 +16,7 @@ export function StatusBadge({ status }: { status: MilestoneStatus | null }) {
   const key = status ?? "NO_UPDATE";
   return (
     <span
-      className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${STYLES[key]}`}
+      className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-meta font-medium ring-1 ring-inset ${STYLES[key]}`}
     >
       {status ? STATUS_LABELS[status] : "No update yet"}
     </span>

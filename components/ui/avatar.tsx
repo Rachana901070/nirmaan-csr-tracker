@@ -10,7 +10,7 @@ export function initialsOf(name: string): string {
 export function Avatar({ name, size = "sm" }: { name: string; size?: "xs" | "sm" | "md" }) {
   let h = 0;
   for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  const dims = { xs: "size-6 text-[11px]", sm: "size-7 text-[11px]", md: "size-9 text-xs" }[size];
+  const dims = { xs: "size-6 text-badge", sm: "size-7 text-badge", md: "size-9 text-xs" }[size];
   return (
     <span className={`inline-flex shrink-0 items-center justify-center rounded-full font-semibold ${dims} ${COLOURS[h % COLOURS.length]}`} aria-hidden="true">
       {initialsOf(name)}

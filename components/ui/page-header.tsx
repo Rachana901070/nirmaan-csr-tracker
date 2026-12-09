@@ -2,7 +2,7 @@
 // the title (project, location), the title, one line of purpose, and actions on the right on wide screens.
 import Link from "next/link";
 import { IconChevronLeft } from "@/components/ui/icons";
-import { HeaderIllustration } from "@/components/ui/decor";
+import { ProgrammeTilesArt } from "@/components/ui/decor";
 
 export function PageHeader({
   title,
@@ -34,10 +34,10 @@ export function PageHeader({
           {back.label}
         </Link>
       )}
-      {/* Title banner (19a.2): white card with the countryside scene on the right, as in the reference design.
-          The scene sits in its own space, so long titles and actions never run into it. Plain on phones. */}
-      <div className="relative overflow-hidden sm:rounded-2xl sm:border sm:border-slate-200/70 sm:bg-gradient-to-r sm:from-white sm:via-white sm:to-emerald-50/80 sm:shadow-card">
-        <HeaderIllustration className="absolute bottom-0 right-0 hidden aspect-[680/150] w-[min(520px,48%)] md:block" />
+      {/* Title banner: white card with the Nirmaan programme tiles on the right (UI refinements 03, decision U5).
+          The art sits in its own space, so long titles and actions never run into it. Plain on phones. */}
+      <div className="relative overflow-hidden sm:rounded-2xl sm:border sm:border-slate-200/70 sm:bg-gradient-to-r sm:from-white sm:via-white sm:to-sky-50/80 sm:shadow-card">
+        <ProgrammeTilesArt className="absolute bottom-0 right-0 hidden h-full max-h-[170px] w-auto max-w-[46%] md:block" />
         <div className="relative flex flex-col gap-3 sm:px-6 sm:py-5 md:max-w-[60%] lg:py-6">
           <div className="flex min-w-0 items-start gap-3">
             {icon && (
@@ -47,8 +47,8 @@ export function PageHeader({
             )}
             <div className="min-w-0 space-y-1">
               {eyebrow && <p className="text-xs font-semibold uppercase tracking-wide text-brand">{eyebrow}</p>}
-              <h1 className="text-2xl font-bold leading-tight tracking-tight text-slate-900 lg:text-[1.75rem]">{title}</h1>
-              {description && <p className="max-w-2xl text-sm text-slate-600 lg:text-[15px]">{description}</p>}
+              <h1 className="text-title font-bold tracking-tight text-slate-900">{title}</h1>
+              {description && <p className="max-w-2xl text-body text-slate-600">{description}</p>}
             </div>
           </div>
           {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}

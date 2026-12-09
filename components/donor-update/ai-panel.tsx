@@ -102,7 +102,7 @@ export function AiPanel({ id, version, status, enabled, dirty }: Props) {
             <ol className="space-y-2 text-sm">
               {result.sentences.map((s, i) => (
                 <li key={i} className={`rounded-lg border p-2 ${s.problems.length ? "border-red-300 bg-red-50" : ""}`}>
-                  <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{result.sectionNames?.[s.section] ?? s.section}</p>
+                  <p className="text-badge font-medium uppercase tracking-wide text-muted-foreground">{result.sectionNames?.[s.section] ?? s.section}</p>
                   <p>{s.text}</p>
                   <p className="mt-1 text-xs text-muted-foreground">
                     Cites:{" "}

@@ -1,5 +1,6 @@
 // Skeleton shown while a signed-in page loads (Task 19f). It keeps the sidebar and top bar in place so the frame doesn't flash.
-import { LeafMark, SidebarWaves } from "@/components/ui/decor";
+import { SidebarWaves } from "@/components/ui/decor";
+import { BrandMark } from "@/components/brand/brand-mark";
 
 export function ShellSkeleton() {
   return (
@@ -9,9 +10,12 @@ export function ShellSkeleton() {
           <SidebarWaves />
         </div>
         <div className="sticky top-0 flex h-dvh flex-col">
-          <div className="relative flex h-24 shrink-0 items-center gap-3 px-5">
-            <LeafMark size={42} tone="dark" />
-            <span className="font-semibold text-white">Nirmaan CSR Portal</span>
+          <div className="relative shrink-0 px-5 pb-5 pt-6">
+            <div className="flex items-center justify-center rounded-2xl bg-white px-4 py-3.5 shadow-md">
+              <BrandMark height={70} />
+            </div>
+            <p className="mt-3 px-1 text-[15px] font-semibold text-white">CSR Portal</p>
+            <div className="mt-1.5 h-4 w-32 rounded bg-white/10" />
           </div>
           <div className="relative mx-5 h-px bg-gradient-to-r from-white/0 via-white/25 to-white/0" />
           <div className="relative space-y-3 px-5 py-6">

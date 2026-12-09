@@ -107,7 +107,7 @@ export function PhotoPicker({
                     <IconX size={16} />
                   </button>
                 )}
-                {p.uploaded && <span className="absolute left-1.5 top-1.5 rounded-full bg-emerald-600 px-2 py-0.5 text-[11px] font-medium text-white">Uploaded</span>}
+                {p.uploaded && <span className="absolute left-1.5 top-1.5 rounded-full bg-emerald-600 px-2 py-0.5 text-badge font-medium text-white">Uploaded</span>}
               </div>
               <label className="block text-xs font-medium text-slate-700">
                 Caption

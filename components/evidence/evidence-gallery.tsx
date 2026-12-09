@@ -18,7 +18,7 @@ export function EvidenceGallery({ items, canDelete = false }: { items: { id: str
               {/* eslint-disable-next-line @next/next/no-img-element -- private, access-checked image; must not go through the public image optimiser */}
               <img src={`/api/evidence/${e.id}?size=thumb`} alt={e.caption} loading="lazy" className="aspect-[4/3] w-full bg-slate-100 object-cover" />
             </a>
-            <p className="line-clamp-2 text-[11px] leading-snug text-slate-600">{e.caption}</p>
+            <p className="line-clamp-2 text-badge leading-snug text-slate-600">{e.caption}</p>
             {canDelete && <RemoveEvidenceButton id={e.id} caption={e.caption} />}
           </li>
         ))}

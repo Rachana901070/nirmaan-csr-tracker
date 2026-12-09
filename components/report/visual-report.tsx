@@ -3,12 +3,13 @@
 // bar and table comes from recorded entries; nothing is calculated from live data here and nothing is invented.
 // Charts are plain CSS and inline SVG (R6): they print reliably and need no chart library.
 // Internal review information (sources, audit trail, controls) is never part of this component.
+// BAR, CHIP, StatusBar and Ring are also used by the Operations Manager report (components/ops-report).
 import { formatDate } from "@/lib/freshness";
 import { statusLabel } from "@/lib/donor-update/report";
 import { STATUS_ORDER, type Metrics, type ProjectSection, type ReportContent, type StatusKey } from "@/lib/donor-update/report-types";
 import { STATUS_LABELS } from "@/lib/validation/common";
 
-const BAR: Record<StatusKey, string> = {
+export const BAR: Record<StatusKey, string> = {
   COMPLETED: "bg-sky-600",
   ON_TRACK: "bg-emerald-500",
   AT_RISK: "bg-amber-500",
@@ -16,7 +17,7 @@ const BAR: Record<StatusKey, string> = {
   NOT_STARTED: "bg-slate-400",
   NO_UPDATE: "bg-slate-200",
 };
-const CHIP: Record<StatusKey, string> = {
+export const CHIP: Record<StatusKey, string> = {
   COMPLETED: "bg-sky-50 text-sky-800 ring-sky-200",
   ON_TRACK: "bg-emerald-50 text-emerald-800 ring-emerald-200",
   AT_RISK: "bg-amber-50 text-amber-900 ring-amber-200",
@@ -39,7 +40,7 @@ export function VisualReport({ content, title, mode = "screen" }: { content: Rep
       {content.projects.map((p, i) => (
         <ProjectBlock key={p.id} p={p} index={i} total={content.projects.length} asOf={content.asOf} mode={mode} />
       ))}
-      <p className="report-footnote border-t border-slate-200 pt-3 text-[11px] leading-relaxed text-slate-500">
+      <p className="report-footnote border-t border-slate-200 pt-3 text-badge leading-relaxed text-slate-500">
         Prepared by Nirmaan from progress recorded by its project teams. Statuses are as of {d(content.asOf)}. &quot;During the
         period&quot; lists only updates recorded between {d(content.periodStart)} and {d(content.periodEnd)}. Percentages are
         completed milestones divided by all milestones.
@@ -55,7 +56,7 @@ function ReportHeader({ content, title }: { content: ReportContent; title: strin
         <div>
           {/* Text wordmark until Nirmaan provides a logo file (N1). */}
           <p className="font-serif text-xl font-semibold tracking-tight text-brand-strong">Nirmaan</p>
-          <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-slate-500">CSR progress report</p>
+          <p className="text-badge font-medium uppercase tracking-[0.14em] text-slate-500">CSR progress report</p>
         </div>
         <dl className="text-right text-xs text-slate-600">
           <div><dt className="inline">Prepared for </dt><dd className="inline font-semibold text-slate-900">{content.donorName}</dd></div>
@@ -99,7 +100,7 @@ function Overview({ content, single }: { content: ReportContent; single: boolean
       <dl className="grid grid-cols-2 gap-2 sm:grid-cols-5">
         {kpis.map((k) => (
           <div key={k.label} className="rounded-lg border border-slate-200 bg-slate-50/60 px-3 py-2">
-            <dt className="text-[11px] text-slate-500">{k.label}</dt>
+            <dt className="text-badge text-slate-500">{k.label}</dt>
             <dd className={`text-lg font-semibold tabular-nums ${k.warn ? "text-amber-700" : "text-slate-900"}`}>{k.value}</dd>
           </div>
         ))}
@@ -135,7 +136,7 @@ function ProjectComparison({ projects }: { projects: ProjectSection[] }) {
   );
 }
 
-function StatusBar({ metrics, label }: { metrics: Metrics; label: string }) {
+export function StatusBar({ metrics, label }: { metrics: Metrics; label: string }) {
   const parts = STATUS_ORDER.filter((s) => metrics.statusCounts[s] > 0);
   const total = metrics.milestones || 1;
   return (
@@ -146,7 +147,7 @@ function StatusBar({ metrics, label }: { metrics: Metrics; label: string }) {
           <span key={s} className={`${BAR[s]} h-full`} style={{ width: `${(metrics.statusCounts[s] / total) * 100}%` }} />
         ))}
       </div>
-      <ul className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-600" aria-hidden="true">
+      <ul className="flex flex-wrap gap-x-4 gap-y-1 text-badge text-slate-600" aria-hidden="true">
         {parts.map((s) => (
           <li key={s} className="inline-flex items-center gap-1.5">
             <span className={`size-2 rounded-full ${BAR[s]}`} />
@@ -158,7 +159,7 @@ function StatusBar({ metrics, label }: { metrics: Metrics; label: string }) {
   );
 }
 
-function Ring({ percent }: { percent: number | null }) {
+export function Ring({ percent }: { percent: number | null }) {
   const r = 22;
   const c = 2 * Math.PI * r;
   const p = percent ?? 0;
@@ -167,7 +168,7 @@ function Ring({ percent }: { percent: number | null }) {
       <circle cx="28" cy="28" r={r} fill="none" stroke="#e2e8f0" strokeWidth="6" />
       <circle cx="28" cy="28" r={r} fill="none" stroke="#0284c7" strokeWidth="6" strokeLinecap="round"
         strokeDasharray={`${(p / 100) * c} ${c}`} transform="rotate(-90 28 28)" />
-      <text x="28" y="31.5" textAnchor="middle" className="fill-slate-900 text-[11px] font-semibold">{percent === null ? "–" : `${p}%`}</text>
+      <text x="28" y="31.5" textAnchor="middle" className="fill-slate-900 text-badge font-semibold">{percent === null ? "–" : `${p}%`}</text>
     </svg>
   );
 }
@@ -179,7 +180,7 @@ function ProjectBlock({ p, index, total, asOf, mode }: { p: ProjectSection; inde
       <header className="flex flex-wrap items-start gap-4">
         <Ring percent={m.percent} />
         <div className="min-w-[14rem] flex-1">
-          {total > 1 && <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Project {index + 1} of {total}</p>}
+          {total > 1 && <p className="text-badge font-medium uppercase tracking-wide text-slate-500">Project {index + 1} of {total}</p>}
           <h2 id={`proj-${p.id}`} className="text-lg font-semibold leading-snug break-words text-slate-900">{p.name}</h2>
           <p className="text-xs text-slate-600">{p.vertical} › {p.program} · {p.location}</p>
           <p className="text-xs text-slate-500">Project timeline {d(p.startDate)} to {d(p.endDate)}</p>
@@ -200,7 +201,7 @@ function ProjectBlock({ p, index, total, asOf, mode }: { p: ProjectSection; inde
           <table className="w-full table-fixed border-collapse text-left text-xs">
             <colgroup><col className="w-[30%]" /><col className="w-[16%]" /><col className="w-[20%]" /><col /></colgroup>
             <thead>
-              <tr className="border-b border-slate-200 text-[11px] uppercase tracking-wide text-slate-500">
+              <tr className="border-b border-slate-200 text-badge uppercase tracking-wide text-slate-500">
                 <th className="py-1.5 pr-2 font-medium">Milestone</th>
                 <th className="py-1.5 pr-2 font-medium">Status</th>
                 <th className="py-1.5 pr-2 font-medium">Date</th>
@@ -212,11 +213,11 @@ function ProjectBlock({ p, index, total, asOf, mode }: { p: ProjectSection; inde
                 <tr key={ms.id} className="border-b border-slate-100 align-top">
                   <td className="py-1.5 pr-2 font-medium break-words text-slate-900">{ms.title}</td>
                   <td className="py-1.5 pr-2">
-                    <span className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset ${CHIP[ms.status]}`}>{statusLabel(ms.status)}</span>
-                    {ms.overdue && <span className="mt-0.5 block text-[11px] font-medium text-red-700">Overdue</span>}
+                    <span className={`inline-flex rounded-full px-2 py-0.5 text-badge font-medium ring-1 ring-inset ${CHIP[ms.status]}`}>{statusLabel(ms.status)}</span>
+                    {ms.overdue && <span className="mt-0.5 block text-badge font-medium text-red-700">Overdue</span>}
                   </td>
                   <td className="py-1.5 pr-2 text-slate-700">
-                    {ms.completedOn ? <>Completed {d(ms.completedOn)}</> : ms.expectedCompletionDate ? <>Expected {d(ms.expectedCompletionDate)}<span className="block text-[11px] text-slate-500">Planned {d(ms.plannedDueDate)}</span></> : <>Due {d(ms.plannedDueDate)}</>}
+                    {ms.completedOn ? <>Completed {d(ms.completedOn)}</> : ms.expectedCompletionDate ? <>Expected {d(ms.expectedCompletionDate)}<span className="block text-badge text-slate-500">Planned {d(ms.plannedDueDate)}</span></> : <>Due {d(ms.plannedDueDate)}</>}
                   </td>
                   <td className="py-1.5 break-words text-slate-700">{ms.note ?? <span className="text-slate-400">No update recorded yet</span>}</td>
                 </tr>
@@ -235,7 +236,7 @@ function ProjectBlock({ p, index, total, asOf, mode }: { p: ProjectSection; inde
             <ol className="space-y-2 border-l-2 border-slate-200 pl-3">
               {p.period.map((e) => (
                 <li key={e.id} className="text-xs">
-                  <p className="text-[11px] text-slate-500">{d(e.recordedOn)} · {e.milestoneTitle} · {STATUS_LABELS[e.status]}{e.isCorrection ? " (correction)" : ""}</p>
+                  <p className="text-badge text-slate-500">{d(e.recordedOn)} · {e.milestoneTitle} · {STATUS_LABELS[e.status]}{e.isCorrection ? " (correction)" : ""}</p>
                   <p className="break-words text-slate-800">{e.note}</p>
                   {e.activitiesDone && <p className="mt-0.5 break-words text-slate-600"><span className="font-medium">Activities:</span> {e.activitiesDone}</p>}
                 </li>
@@ -292,7 +293,7 @@ function ProjectBlock({ p, index, total, asOf, mode }: { p: ProjectSection; inde
                   width={ph.width ?? undefined} height={ph.height ?? undefined}
                   style={{ aspectRatio: ph.width && ph.height ? `${ph.width} / ${ph.height}` : "4 / 3" }}
                   className="h-auto max-h-56 w-full rounded-lg border border-slate-200 bg-slate-100 object-contain" />
-                <p className="text-[11px] leading-snug break-words text-slate-600">{ph.caption} <span className="text-slate-400">· {d(ph.recordedOn)}</span></p>
+                <p className="text-badge leading-snug break-words text-slate-600">{ph.caption} <span className="text-slate-400">· {d(ph.recordedOn)}</span></p>
               </li>
             ))}
           </ul>

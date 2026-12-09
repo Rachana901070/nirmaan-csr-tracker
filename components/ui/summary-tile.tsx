@@ -43,8 +43,8 @@ export function SummaryTile({
       <span className={`flex size-10 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset ${t.chip}`}>{icon}</span>
       <span className="min-w-0">
         <span className="block text-2xl font-bold leading-tight tabular-nums text-slate-900">{value}</span>
-        <span className="block text-[13px] leading-snug break-words text-slate-600">{label}</span>
-        {hint && <span className="block text-[11px] text-slate-500">{hint}</span>}
+        <span className="block text-[13px] lg:text-meta leading-snug break-words text-slate-600">{label}</span>
+        {hint && <span className="block text-badge text-slate-500">{hint}</span>}
       </span>
     </>
   );

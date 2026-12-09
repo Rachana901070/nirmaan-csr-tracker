@@ -135,6 +135,60 @@ export function HeaderIllustration({ className = "" }: { className?: string }) {
   );
 }
 
+/** Page-header art (UI refinements 03, decision U5): four programme tiles (education, skills, women's empowerment,
+ *  agriculture) on a sky-blue arc, in the Nirmaan logo colours. An original drawing that echoes the logo's tiles;
+ *  it does not copy the logo. Fades out to the left so it never competes with the title. */
+export function ProgrammeTilesArt({ className = "" }: { className?: string }) {
+  const leaf = (y: number) => `M25 ${y}c-6-2-8-6-8-9c5 0 8 3 8 9zM25 ${y}c6-2 8-6 8-9c-5 0-8 3-8 9z`;
+  return (
+    <svg className={`pointer-events-none ${className}`} viewBox="0 0 560 150" preserveAspectRatio="xMaxYMax meet" aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id="pt-wash" x1="0" x2="1">
+          <stop offset="0" stopColor="#ffffff" stopOpacity="0" />
+          <stop offset=".4" stopColor="#eaf7fc" />
+          <stop offset="1" stopColor="#d9f1fa" />
+        </linearGradient>
+      </defs>
+      <rect width="560" height="150" fill="url(#pt-wash)" />
+      <path d="M120 150C230 70 450 60 560 92V150Z" fill="#00b1e3" opacity=".12" />
+      <path d="M170 140C280 84 440 78 540 104" stroke="#00b1e3" strokeWidth="5" fill="none" strokeLinecap="round" opacity=".85" />
+      {/* Education */}
+      <g transform="translate(262 40)">
+        <rect width="50" height="62" rx="10" fill="#003c7a" />
+        <g stroke="#fff" strokeWidth="2.4" fill="none" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M13 42v-14h12a4 4 0 0 1 4 4v14a4 4 0 0 0-4-4z" />
+          <path d="M37 42v-14h-8" />
+          <circle cx="25" cy="18" r="5" />
+        </g>
+      </g>
+      {/* Skills */}
+      <g transform="translate(320 30)">
+        <rect width="50" height="62" rx="10" fill="#fcb900" />
+        <g stroke="#fff" strokeWidth="2.6" fill="none" strokeLinecap="round">
+          <path d="M17 46l14-18" />
+          <path d="M29 20a7 7 0 1 0 6 10l-4-2-1-5z" />
+        </g>
+      </g>
+      {/* Women's empowerment */}
+      <g transform="translate(378 30)">
+        <rect width="50" height="62" rx="10" fill="#dc0019" />
+        <g stroke="#fff" strokeWidth="2.6" fill="none" strokeLinecap="round">
+          <circle cx="25" cy="24" r="9" />
+          <path d="M25 33v15M19 42h12" />
+        </g>
+      </g>
+      {/* Agriculture */}
+      <g transform="translate(436 40)">
+        <rect width="50" height="62" rx="10" fill="#4aa223" />
+        <g stroke="#fff" strokeWidth="2.4" fill="none" strokeLinecap="round">
+          <path d="M25 50V16" />
+          <path d={`${leaf(22)}${leaf(32)}${leaf(42)}`} />
+        </g>
+      </g>
+    </svg>
+  );
+}
+
 /** Soft teal waves along the bottom of the phone menu panel, echoing the desktop sidebar. */
 export function MenuWave() {
   return (

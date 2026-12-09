@@ -143,7 +143,7 @@ export function ReviewPanel({ id, status, version, title: initialTitle, body: in
         <section className="space-y-3 rounded-2xl border border-slate-200/70 bg-white shadow-card p-4" aria-label="Edit wording">
           <h2 className="flex items-center gap-2 font-semibold"><IconPencil size={18} className="text-brand" />Edit wording</h2>
           <p className="text-xs text-muted-foreground">
-            Edit the wording and choose photos. Figures, statuses and tables come from the record and can&apos;t be edited here.
+            Figures and tables come from the record.
             {status === "APPROVED" && " Saving an edit returns this update to Draft."}
           </p>
           <label className="block text-xs font-medium text-slate-600">
@@ -185,7 +185,7 @@ export function ReviewPanel({ id, status, version, title: initialTitle, body: in
                               const full = !on && chosen.length >= MAX_PHOTOS_PER_PROJECT;
                               return (
                                 <li key={ph.id}>
-                                  <label className={`block cursor-pointer rounded-lg border p-1 text-[11px] leading-snug ${on ? "border-brand ring-2 ring-brand/30" : "border-slate-200"} ${full ? "cursor-not-allowed opacity-50" : ""}`}>
+                                  <label className={`block cursor-pointer rounded-lg border p-1 text-badge leading-snug ${on ? "border-brand ring-2 ring-brand/30" : "border-slate-200"} ${full ? "cursor-not-allowed opacity-50" : ""}`}>
                                     <input type="checkbox" className="sr-only" checked={on} disabled={full} onChange={() => togglePhoto(p.id, ph.id)} />
                                     {/* eslint-disable-next-line @next/next/no-img-element -- private photo from an authenticated route */}
                                     <img src={`/api/evidence/${ph.id}?size=thumb`} alt="" className="aspect-square w-full rounded object-cover" loading="lazy" />
@@ -196,7 +196,7 @@ export function ReviewPanel({ id, status, version, title: initialTitle, body: in
                             })}
                           </ul>
                         )}
-                        <p className="mt-1 text-[11px] text-slate-500">Only photos the uploader confirmed consent for are offered. Nothing is shared until you choose it and approve the report.</p>
+                        <p className="mt-1 text-badge text-slate-500">Only consent-confirmed photos are offered.</p>
                       </fieldset>
                     </div>
                   </details>
@@ -218,12 +218,12 @@ export function ReviewPanel({ id, status, version, title: initialTitle, body: in
         <section className="space-y-2 rounded-2xl border border-slate-200/70 bg-white shadow-card p-4" aria-label="Edit wording">
           <h2 className="flex items-center gap-2 font-semibold"><IconPencil size={18} className="text-brand" />Edit wording</h2>
           <p className="text-xs text-muted-foreground">
-            Change the wording only. If a fact is wrong, ask the Operations Manager to record a correction, then regenerate.
+            Wording only. If a fact is wrong, ask for a correction, then regenerate.
             {status === "APPROVED" && " Saving an edit returns this update to Draft."}
           </p>
           <input className={input} value={title} onChange={(e) => setTitle(e.target.value)} aria-label="Title" />
           <textarea
-            className={`${input} min-h-72 font-mono text-[13px] leading-relaxed`}
+            className={`${input} min-h-72 font-mono text-[13px] lg:text-meta leading-relaxed`}
             value={body}
             onChange={(e) => setBody(e.target.value)}
             aria-label="Update text"
@@ -267,7 +267,7 @@ export function ReviewPanel({ id, status, version, title: initialTitle, body: in
 
         {status === "APPROVED" && (
           <div className="space-y-2 border-t pt-3">
-            <p className="text-sm">After you have emailed it from your own address, record it here.</p>
+            <p className="text-sm">Emailed it from your own address? Record it here.</p>
             <label className="block text-xs font-medium">
               Sent to
               <input type="email" className={`mt-1 ${input}`} value={sentTo} onChange={(e) => setSentTo(e.target.value)} />

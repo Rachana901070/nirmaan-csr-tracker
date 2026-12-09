@@ -131,7 +131,7 @@ export function UpdateForm({ milestoneId, milestoneTitle, currentStatus, latestE
   /** "Suggested" tag while a field still holds the AI value; it disappears once the person changes it. */
   const tag = (isSame: boolean) =>
     suggested && isSame ? (
-      <span className="ml-2 rounded bg-violet-50 px-1.5 py-0.5 text-[11px] font-medium text-violet-900">Suggested</span>
+      <span className="ml-2 rounded bg-violet-50 px-1.5 py-0.5 text-badge font-medium text-violet-900">Suggested</span>
     ) : null;
 
   const showDate = status === "DELAYED" || status === "AT_RISK";
@@ -223,7 +223,7 @@ export function UpdateForm({ milestoneId, milestoneTitle, currentStatus, latestE
               fields={{ milestoneId }}
               maxSeconds={voiceMaxSeconds}
               idleLabel="Record voice note"
-              hint="Telugu, Hindi, Kannada, Tamil, Marathi or English. Avoid beneficiaries' names."
+              hint="Telugu, Hindi, Kannada, Tamil, Marathi or English."
               onReply={(r) => {
                 setQuickNote(r.text);
                 setFromVoice(true);

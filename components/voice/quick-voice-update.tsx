@@ -15,7 +15,7 @@ import { carryNote } from "./carry-note";
 type Result = { text: string; outcome: MatchOutcome | null; message: string };
 const GATE_KINDS = new Set(["silence", "unclear", "too_short", "no_progress"]);
 
-export function QuickVoiceUpdate({ maxSeconds, groups }: { maxSeconds: number; groups: PickerGroup[] }) {
+export function QuickVoiceUpdate({ maxSeconds, groups, variant = "card" }: { maxSeconds: number; groups: PickerGroup[]; /** dialog: inside the Quick voice update window (portal refinements, section 7), without its own card. */ variant?: "card" | "dialog" }) {
   const router = useRouter();
   const [result, setResult] = useState<Result | null>(null);
   const [editing, setEditing] = useState(false);
@@ -75,6 +75,29 @@ export function QuickVoiceUpdate({ maxSeconds, groups }: { maxSeconds: number; g
   const projectForMilestones = confirmedProject?.id ?? pickedProject;
   const chosen = o?.kind === "matched" && !byHand ? o.milestone.id : pickedMilestone;
 
+  if (!result && variant === "dialog") {
+    return (
+      <div className="space-y-4">
+        <p className="text-body text-slate-700">Say the project, the milestone and what happened. Recording starts when you press Record.</p>
+        <VoiceRecorder
+          key={recordAgain}
+          endpoint="/api/voice/match"
+          maxSeconds={maxSeconds}
+          idleLabel="Record"
+          prominent
+          processingLabel="Listening to your note and finding the milestone…"
+          onReply={(r: VoiceReply) => show({ text: r.text, outcome: r.outcome as MatchOutcome, message: String(r.message ?? "") })}
+          onRejectedText={(t) => {
+            setResult({ text: t, outcome: null, message: "" });
+            setDraft(t);
+            setEditing(true);
+          }}
+        />
+        <p className="text-meta text-slate-500">Nothing is saved until you check the update form and press Save.</p>
+      </div>
+    );
+  }
+
   if (!result) {
     return (
       <section aria-labelledby="quick-voice" className="rounded-2xl border border-slate-200/70 bg-white px-4 py-3 shadow-card">
@@ -83,7 +106,7 @@ export function QuickVoiceUpdate({ maxSeconds, groups }: { maxSeconds: number; g
             <h2 id="quick-voice" className="flex items-center gap-2 text-sm font-semibold">
               <IconMic size={16} className="text-brand" /> Quick voice update
             </h2>
-            <p className="text-xs text-muted-foreground">Say the project, the milestone and what happened, in any of your languages.</p>
+            <p className="text-xs text-muted-foreground">Say the project, the milestone and what happened.</p>
           </div>
           <VoiceRecorder
             key={recordAgain}
@@ -106,7 +129,7 @@ export function QuickVoiceUpdate({ maxSeconds, groups }: { maxSeconds: number; g
   const radio = "size-4 accent-[var(--color-brand,#0f766e)]";
 
   return (
-    <section aria-labelledby="quick-voice" className="space-y-3 rounded-2xl border border-slate-200/70 bg-white px-4 py-3 shadow-card">
+    <section aria-labelledby="quick-voice" className={variant === "dialog" ? "space-y-3" : "space-y-3 rounded-2xl border border-slate-200/70 bg-white px-4 py-3 shadow-card"}>
       <h2 id="quick-voice" className="flex items-center gap-2 text-sm font-semibold">
         <IconMic size={16} className="text-brand" /> We heard
       </h2>

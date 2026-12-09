@@ -62,7 +62,7 @@ export default async function PrintPage({ params }: PageProps<"/donor-updates/[i
           <p className="w-full text-xs text-slate-500">In the print window, choose &quot;Save as PDF&quot;, A4 paper, and turn on background graphics.</p>
         </div>
         <VisualReport content={content} title={du.title} mode="print" />
-        <p className="text-[11px] text-slate-500">
+        <p className="text-badge text-slate-500">
           Approved {du.approvedAt ? formatDateTime(du.approvedAt) : ""}{du.approvedBy ? ` by ${du.approvedBy.name}` : ""}. Demo build with fictional data.
         </p>
       </main>

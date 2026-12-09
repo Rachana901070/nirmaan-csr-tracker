@@ -57,7 +57,7 @@ export default async function AlertsPage() {
         <PageHeader
           icon={<IconBell size={22} />}
           title="Alerts"
-          description={`${unread ? `${unread} unread` : "All caught up"}. Checked each time you open a page; nothing is emailed.`}
+          description={unread ? `${unread} unread` : "All caught up"}
           actions={
             unread > 0 && (
               <form action="/api/alerts/read-all" method="post">
@@ -82,8 +82,8 @@ export default async function AlertsPage() {
                   </span>
                   <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-2">
-                    <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${TYPE_STYLES[a.type]}`}>{TYPE_LABELS[a.type]}</span>
-                    {!a.readAt && <span className="text-[11px] font-semibold text-red-700">Unread</span>}
+                    <span className={`rounded-full px-2 py-0.5 text-badge font-semibold ${TYPE_STYLES[a.type]}`}>{TYPE_LABELS[a.type]}</span>
+                    {!a.readAt && <span className="text-badge font-semibold text-red-700">Unread</span>}
                   </span>
                   <span className={`mt-1 block text-sm break-words ${a.readAt ? "text-slate-700" : "font-medium"}`}>{a.message}</span>
                   <span className="text-xs text-muted-foreground" title={formatDateTime(a.createdAt)}>

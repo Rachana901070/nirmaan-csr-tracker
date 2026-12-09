@@ -31,10 +31,10 @@ export function AccordionSection({
         {icon && <span className="text-brand" aria-hidden="true">{icon}</span>}
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-baseline gap-x-2">
-            <span className="font-semibold text-slate-900">{title}</span>
-            {count !== undefined && <span className="text-sm tabular-nums text-slate-500">({count})</span>}
+            <span className="text-base font-semibold text-slate-900 lg:text-section">{title}</span>
+            {count !== undefined && <span className="text-label tabular-nums text-slate-500">({count})</span>}
           </span>
-          {description && <span className="block text-xs text-muted-foreground">{description}</span>}
+          {description && <span className="block text-meta text-muted-foreground">{description}</span>}
         </span>
         <IconChevronDown size={18} aria-hidden="true" className="shrink-0 text-slate-400 transition-transform duration-200 group-open/acc:rotate-180 motion-reduce:transition-none" />
       </summary>

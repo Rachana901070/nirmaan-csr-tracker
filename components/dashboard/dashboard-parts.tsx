@@ -45,16 +45,16 @@ export function KpiTile({
           {icon}
         </span>
         <span className="flex items-center gap-0.5">
-          <span className="rounded-md bg-violet-50 px-1.5 py-0.5 text-[11px] font-medium text-violet-800">Calculated</span>
+          <span className="rounded-md bg-violet-50 px-1.5 py-0.5 text-badge font-medium text-violet-800">Calculated</span>
           <InfoTip id={id} label={`How "${label}" is calculated`}>
             <span className="block">{formula}.</span>
             <span className="mt-2 block text-slate-600">The change compares today with the same calculation 30 days ago.</span>
           </InfoTip>
         </span>
       </div>
-      <p className="mt-3 text-xs leading-snug text-slate-600 sm:text-[13px]">{label}</p>
+      <p className="mt-3 text-xs leading-snug text-slate-600 sm:text-[13px] lg:text-meta">{label}</p>
       <p className="text-2xl font-bold tabular-nums text-slate-900 sm:text-3xl">{value}</p>
-      <p className={`mt-auto flex items-start gap-1 pt-1 text-xs font-medium sm:text-[13px] ${tone}`}>
+      <p className={`mt-auto flex items-start gap-1 pt-1 text-xs font-medium sm:text-[13px] lg:text-meta ${tone}`}>
         {dir !== "flat" && <span className="mt-0.5 shrink-0"><TrendArrow up={dir === "up"} /></span>}
         <span>{words}</span>
         {dir !== "flat" && <span className="sr-only">{good ? "(better)" : "(worse)"}</span>}
@@ -139,7 +139,7 @@ export function WeeklyActivity({ weeks }: { weeks: { start: Date; end: Date; cou
         {/* Hairline grid at 0, half and top. */}
         {[0, 0.5, 1].map((f) => (
           <div key={f} className="absolute inset-x-0 left-7 border-t border-slate-100" style={{ bottom: `${f * 100}%` }}>
-            <span className="absolute -left-7 -translate-y-1/2 text-[11px] tabular-nums text-slate-500">{Math.round(top * f)}</span>
+            <span className="absolute -left-7 -translate-y-1/2 text-badge tabular-nums text-slate-500">{Math.round(top * f)}</span>
           </div>
         ))}
         <div className="absolute inset-0 left-7 flex items-end justify-around gap-1">
@@ -157,7 +157,7 @@ export function WeeklyActivity({ weeks }: { weeks: { start: Date; end: Date; cou
           ))}
         </div>
       </div>
-      <div className="flex justify-around gap-1 pl-7 text-[11px] text-slate-500" aria-hidden="true">
+      <div className="flex justify-around gap-1 pl-7 text-badge text-slate-500" aria-hidden="true">
         {weeks.map((w, i) => (
           <span key={i} className="w-full max-w-12 text-center">{i === weeks.length - 1 ? "This week" : weekFmt.format(w.end)}</span>
         ))}
@@ -212,7 +212,7 @@ export function ProjectHealthList({ projects }: { projects: ProjectHealth[] }) {
                 {p.location} · {p.operationsManagerName.replace(/\s*\(demo\)$/, "")}
               </p>
               {p.reasons.length > 0 && (
-                <p className="text-[13px] text-slate-700">
+                <p className="text-[13px] lg:text-meta text-slate-700">
                   <span className="sr-only">Why: </span>
                   {p.reasons.join(" · ")}
                 </p>
@@ -235,7 +235,7 @@ export function GroupTable({ rows, by, hrefFor }: { rows: GroupRow[]; by: "verti
     <div className="-mx-5 overflow-x-auto">
       <table className="w-full min-w-[34rem] text-sm">
         <thead>
-          <tr className="border-b border-slate-200 text-left text-[11px] font-medium uppercase tracking-wide text-slate-500">
+          <tr className="border-b border-slate-200 text-left text-badge font-medium uppercase tracking-wide text-slate-500">
             <th scope="col" className="px-5 py-2 font-medium">{by === "vertical" ? "Vertical" : "Program"}</th>
             <th scope="col" className="px-3 py-2 text-right font-medium">Projects</th>
             <th scope="col" className="px-3 py-2 font-medium">Milestones completed</th>

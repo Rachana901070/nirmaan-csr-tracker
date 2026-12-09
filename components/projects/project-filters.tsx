@@ -82,7 +82,7 @@ export function ProjectFilters({ params, donors, opsManagers, verticals }: { par
               {donors.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
             </select>
           </FilterBox>
-          <FilterBox label="Operations Manager">
+          <FilterBox label="Ops manager">
             <select className={filterSelectClass} value={params.ops} onChange={(e) => go({ ops: e.target.value })}>
               <option value="">Anyone</option>
               {opsManagers.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}

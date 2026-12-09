@@ -131,7 +131,7 @@ export default async function PartnershipsHome({ searchParams }: PageProps<"/par
   const showContact = canSeeDonorContact(user);
   const updatePages = Math.max(1, Math.ceil(updateTotal / PAGE));
   const donorPages = Math.max(1, Math.ceil(donorTotal / PAGE));
-  const searchInput = "h-9 w-full rounded-lg border border-slate-300 bg-white pr-2 pl-8 text-sm outline-none focus:border-brand";
+  const searchInput = "h-10 w-full rounded-lg border border-slate-300 bg-white pr-2 pl-8 text-label outline-none focus:border-brand";
 
   return (
     <AppShell user={user} width="wide">
@@ -139,26 +139,25 @@ export default async function PartnershipsHome({ searchParams }: PageProps<"/par
         <PageHeader
           icon={<IconFileText size={22} />}
           title="Donor updates"
-          description="Build an update from recorded progress, review it, approve it, then send it from your own email."
+          description="Build, review and approve donor updates."
         />
         <DoneNotice done={done} />
 
         {/* Compact status overview: same colours, labels and counts as before, at a fraction of the height. */}
-        <nav aria-label="Donor updates by status" className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200/70 bg-white px-3 py-2 shadow-card">
-          <span className="mr-1 text-xs font-medium text-slate-500">Status</span>
+        <nav aria-label="Donor updates by status" className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200/70 bg-white px-3 py-2.5 shadow-card">
+          <span className="mr-1 text-label font-medium text-slate-600">Status</span>
           {STATUSES.map((st) => (
             <Link key={st} href={href(p, { us: p.us === st ? "" : st, up: 1 }, "all-updates")} aria-current={p.us === st ? "true" : undefined}
-              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ring-1 transition-colors ${STATUS_CHIP[st]} ${p.us === st ? "ring-2 ring-brand" : "hover:brightness-95"}`}>
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-label font-medium ring-1 transition-colors ${STATUS_CHIP[st]} ${p.us === st ? "ring-2 ring-brand" : "hover:brightness-95"}`}>
               {STATUS_ICON[st]}
               {STATUS_LABEL[st]}
-              <span className="tabular-nums font-semibold">{counts[st]}</span>
+              <span className="tabular-nums font-bold">{counts[st]}</span>
             </Link>
           ))}
-          <span className="ml-auto text-xs text-slate-500">{allUpdates} in total</span>
+          <span className="ml-auto text-meta text-slate-500">{allUpdates} in total</span>
         </nav>
 
-        <AccordionSection id="new-update" title="New donor update" icon={<IconPlus size={18} />} defaultOpen={!browsingUpdates && !browsingDonors}
-          description="Donor, projects, reporting period, then generate a draft.">
+        <AccordionSection id="new-update" title="New donor update" icon={<IconPlus size={18} />} defaultOpen={!browsingUpdates && !browsingDonors}>
           <div className="pt-3">
             <NewDonorUpdateForm donors={donorOptions} today={localDateKey(now)} />
           </div>
@@ -171,17 +170,17 @@ export default async function PartnershipsHome({ searchParams }: PageProps<"/par
               <IconSearch size={14} aria-hidden="true" className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-slate-400" />
               <input type="search" name="uq" defaultValue={p.uq} placeholder="Search by donor or title" className={searchInput} />
             </label>
-            <label className="text-xs text-slate-600">
+            <label className="text-meta text-slate-600">
               <span className="sr-only">Status</span>
-              <select name="us" defaultValue={p.us} className="h-9 rounded-lg border border-slate-300 bg-white px-2 text-sm">
+              <select name="us" defaultValue={p.us} className="h-10 rounded-lg border border-slate-300 bg-white px-2 text-label">
                 <option value="">All statuses</option>
                 {STATUSES.map((st) => <option key={st} value={st}>{STATUS_LABEL[st]}</option>)}
               </select>
             </label>
             {p.dq && <input type="hidden" name="dq" value={p.dq} />}
             <input type="hidden" name="open" value="updates" />
-            <button type="submit" className="h-9 rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 hover:border-brand">Search</button>
-            {(p.uq || p.us) && <Link href={href(p, { uq: "", us: "", up: 1 }, "all-updates")} className="text-sm text-brand-strong underline underline-offset-4">Clear</Link>}
+            <button type="submit" className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-label font-medium text-slate-700 hover:border-brand">Search</button>
+            {(p.uq || p.us) && <Link href={href(p, { uq: "", us: "", up: 1 }, "all-updates")} className="text-label text-brand-strong underline underline-offset-4">Clear</Link>}
           </form>
           {updates.length === 0 ? (
             <div className="p-4">
@@ -197,13 +196,13 @@ export default async function PartnershipsHome({ searchParams }: PageProps<"/par
                 <li key={u.id}>
                   <Link href={`/partnerships/donor-updates/${u.id}`}
                     className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 px-4 py-2.5 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)_minmax(0,16rem)_5.5rem]">
-                    <span className="min-w-0 truncate text-sm font-semibold text-slate-900" title={u.donor.name}>{u.donor.name}</span>
-                    <span className={`justify-self-end rounded-full px-2 py-0.5 text-xs font-medium md:order-last ${STATUS_STYLE[u.status]}`}>{STATUS_LABEL[u.status]}</span>
-                    <span className="col-span-2 min-w-0 text-xs text-slate-600 md:col-span-1 md:text-sm">
+                    <span className="min-w-0 truncate text-item font-semibold text-slate-900" title={u.donor.name}>{u.donor.name}</span>
+                    <span className={`justify-self-end rounded-full px-2.5 py-0.5 text-meta font-medium md:order-last ${STATUS_STYLE[u.status]}`}>{STATUS_LABEL[u.status]}</span>
+                    <span className="col-span-2 min-w-0 text-meta text-slate-600 md:col-span-1 md:text-table">
                       {formatDate(u.periodStart)} to {formatDate(u.periodEnd)}
                       <span className="text-slate-500"> · {u.allLinked ? "all linked projects" : `${u._count.projects} chosen project${u._count.projects === 1 ? "" : "s"}`}{u.aiDrafted ? " · AI-assisted" : ""}</span>
                     </span>
-                    <span className="col-span-2 truncate text-xs text-slate-500 md:col-span-1">Built {formatDateTime(u.generatedAt)} by {u.createdBy.name}</span>
+                    <span className="col-span-2 truncate text-meta text-slate-500 md:col-span-1">Built {formatDateTime(u.generatedAt)} by {u.createdBy.name}</span>
                   </Link>
                 </li>
               ))}
@@ -212,7 +211,7 @@ export default async function PartnershipsHome({ searchParams }: PageProps<"/par
           {updatePages > 1 && (
             <div className="space-y-1 border-t border-slate-100 px-4 py-3">
               <Pagination page={Math.min(p.up, updatePages)} pages={updatePages} href={(n) => href(p, { up: n }, "all-updates")} />
-              <p className="text-center text-xs text-slate-500">Page {Math.min(p.up, updatePages)} of {updatePages} · {updateTotal} update{updateTotal === 1 ? "" : "s"}</p>
+              <p className="text-center text-meta text-slate-500">Page {Math.min(p.up, updatePages)} of {updatePages} · {updateTotal} update{updateTotal === 1 ? "" : "s"}</p>
             </div>
           )}
         </AccordionSection>
@@ -227,8 +226,8 @@ export default async function PartnershipsHome({ searchParams }: PageProps<"/par
             {p.uq && <input type="hidden" name="uq" value={p.uq} />}
             {p.us && <input type="hidden" name="us" value={p.us} />}
             <input type="hidden" name="open" value="donors" />
-            <button type="submit" className="h-9 rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 hover:border-brand">Search</button>
-            {p.dq && <Link href={href(p, { dq: "", dp: 1 }, "donors")} className="text-sm text-brand-strong underline underline-offset-4">Clear</Link>}
+            <button type="submit" className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-label font-medium text-slate-700 hover:border-brand">Search</button>
+            {p.dq && <Link href={href(p, { dq: "", dp: 1 }, "donors")} className="text-label text-brand-strong underline underline-offset-4">Clear</Link>}
           </form>
           {donorPage.length === 0 ? (
             <div className="p-4">
@@ -244,13 +243,13 @@ export default async function PartnershipsHome({ searchParams }: PageProps<"/par
           ) : (
             <ul className="divide-y divide-slate-100" aria-label="Donors">
               {donorPage.map((d) => (
-                <li key={d.id} className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 px-4 py-2.5 text-sm md:grid-cols-[auto_minmax(0,1fr)_minmax(0,16rem)_minmax(0,10rem)]">
+                <li key={d.id} className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 px-4 py-2.5 text-table md:grid-cols-[auto_minmax(0,1fr)_minmax(0,16rem)_minmax(0,10rem)]">
                   <Avatar name={d.name} size="sm" />
-                  <span className="min-w-0 truncate font-semibold text-slate-900">{d.name}</span>
-                  <span className="col-start-2 min-w-0 truncate text-xs text-slate-500 md:col-start-auto">
+                  <span className="min-w-0 truncate text-item font-semibold text-slate-900">{d.name}</span>
+                  <span className="col-start-2 min-w-0 truncate text-meta text-slate-500 md:col-start-auto">
                     {showContact ? `${d.contactPerson}, ${d.contactEmail}` : ""}
                   </span>
-                  <span className="col-start-2 text-xs text-slate-600 md:col-start-auto md:text-right">
+                  <span className="col-start-2 text-meta text-slate-600 md:col-start-auto md:text-right">
                     {d._count.projects} active project{d._count.projects === 1 ? "" : "s"} · {d._count.donorUpdates} update{d._count.donorUpdates === 1 ? "" : "s"}
                     {d.donorUpdates[0] ? <span className="block text-slate-500">Last sent to {formatDate(d.donorUpdates[0].periodEnd)}</span> : null}
                   </span>
@@ -261,7 +260,7 @@ export default async function PartnershipsHome({ searchParams }: PageProps<"/par
           {donorPages > 1 && (
             <div className="space-y-1 border-t border-slate-100 px-4 py-3">
               <Pagination page={Math.min(p.dp, donorPages)} pages={donorPages} href={(n) => href(p, { dp: n }, "donors")} />
-              <p className="text-center text-xs text-slate-500">Page {Math.min(p.dp, donorPages)} of {donorPages}</p>
+              <p className="text-center text-meta text-slate-500">Page {Math.min(p.dp, donorPages)} of {donorPages}</p>
             </div>
           )}
         </AccordionSection>

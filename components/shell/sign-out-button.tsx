@@ -19,11 +19,11 @@ export function SignOutButton({ demo, tone }: { demo: boolean; tone: "dark" | "l
         router.push("/");
         router.refresh();
       }}
-      className={`flex w-full items-center justify-center gap-2 rounded-xl border px-3 py-2 text-sm font-medium transition-colors disabled:opacity-60 ${
-        tone === "dark" ? "border-white/25 text-white hover:bg-white/10" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+      className={`flex w-full items-center justify-center gap-2 rounded-xl border px-3 font-medium transition-colors disabled:opacity-60 ${
+        tone === "dark" ? "border-white/40 py-2.5 text-base text-white hover:bg-white/10" : "border-slate-300 bg-white py-2 text-sm text-slate-700 hover:bg-slate-50"
       }`}
     >
-      {demo ? <IconUsers size={16} /> : <IconLogOut size={16} />}
+      {demo ? <IconUsers size={18} /> : <IconLogOut size={18} />}
       {pending ? "Signing out…" : demo ? "Switch person" : "Sign out"}
     </button>
   );

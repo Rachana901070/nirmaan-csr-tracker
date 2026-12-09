@@ -120,9 +120,8 @@ export default async function PartnershipsProjectMilestones({ params }: PageProp
                         />
                       )}
                       <p className="text-xs text-muted-foreground">
-                        {updates} progress update{updates === 1 ? "" : "s"} recorded. Changes are kept in the audit log, and{" "}
-                        {project.operationsManager.name} gets an in-app alert.
-                        {!readOnly && updates > 0 ? " It has updates, so it can't be deleted." : ""}
+                        {updates} progress update{updates === 1 ? "" : "s"}
+                        {!readOnly && updates > 0 ? " · can't be deleted" : ""}
                       </p>
                       {!readOnly && updates === 0 && (
                         <ConfirmAction

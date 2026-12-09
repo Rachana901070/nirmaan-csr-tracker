@@ -32,6 +32,8 @@ export function VoiceRecorder(props: {
   onTypeInstead?: () => void;
   onBusyChange?: (busy: boolean) => void;
   hint?: React.ReactNode;
+  /** Portal refinements, section 7: a large filled Record button and a clearer "microphone on" state (Quick voice update). */
+  prominent?: boolean;
 }) {
   const { endpoint, fields, maxSeconds, onReply, onRejectedText, onBusyChange } = props;
   // null while rendering on the server; then whether this browser can record at all.
@@ -87,12 +89,13 @@ export function VoiceRecorder(props: {
 
   if (rec.state === "recording") {
     return (
-      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Recording voice note">
-        <span className="inline-flex items-center gap-2 text-sm font-medium tabular-nums" aria-live="polite">
-          <span className="size-2.5 animate-pulse rounded-full bg-red-600" aria-hidden="true" />
+      <div className={`flex flex-wrap items-center gap-2 ${props.prominent ? "rounded-xl bg-red-50 px-3 py-2.5 ring-1 ring-inset ring-red-200" : ""}`} role="group" aria-label="Recording voice note">
+        <span className={`inline-flex items-center gap-2 font-medium tabular-nums ${props.prominent ? "text-body text-red-900" : "text-sm"}`} aria-live="polite">
+          <span className={`${props.prominent ? "size-3" : "size-2.5"} animate-pulse rounded-full bg-red-600`} aria-hidden="true" />
+          {props.prominent && <span>Microphone on ·</span>}
           Recording {clock(rec.elapsedMs)} / {clock(maxSeconds * 1000)}
         </span>
-        <Button type="button" size="sm" onClick={rec.stop}>
+        <Button type="button" size={props.prominent ? "default" : "sm"} onClick={rec.stop}>
           <IconSquare size={14} /> Stop
         </Button>
         <Button type="button" size="sm" variant="ghost" onClick={rec.cancel}>
@@ -143,9 +146,16 @@ export function VoiceRecorder(props: {
       )}
       {!failure && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <Button type="button" size="sm" variant="outline" disabled={rec.state === "requesting"} onClick={() => void rec.start()}>
-            <IconMic size={16} /> {rec.state === "requesting" ? "Allow the microphone…" : props.idleLabel}
-          </Button>
+          {props.prominent ? (
+            <button type="button" disabled={rec.state === "requesting"} onClick={() => void rec.start()}
+              className="inline-flex h-12 items-center gap-2.5 rounded-full bg-brand px-6 text-body font-semibold text-white shadow-md transition-colors hover:bg-brand-strong disabled:opacity-60">
+              <IconMic size={20} /> {rec.state === "requesting" ? "Allow the microphone…" : props.idleLabel}
+            </button>
+          ) : (
+            <Button type="button" size="sm" variant="outline" disabled={rec.state === "requesting"} onClick={() => void rec.start()}>
+              <IconMic size={16} /> {rec.state === "requesting" ? "Allow the microphone…" : props.idleLabel}
+            </Button>
+          )}
           {props.hint && <span className="text-xs text-muted-foreground">{props.hint}</span>}
         </div>
       )}

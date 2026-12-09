@@ -13,7 +13,7 @@ export function StatCard(props: Props) {
       <span className="flex items-start justify-between gap-2">
         <span className="text-xs font-medium text-muted-foreground">{label}</span>
         <span
-          className={`shrink-0 rounded px-1.5 py-0.5 text-[11px] font-medium ${
+          className={`shrink-0 rounded px-1.5 py-0.5 text-badge font-medium ${
             kind === "calculated" ? "bg-violet-50 text-violet-800" : "bg-slate-100 text-slate-600"
           }`}
           title={kind === "calculated" ? props.formula : "Counted from saved entries"}

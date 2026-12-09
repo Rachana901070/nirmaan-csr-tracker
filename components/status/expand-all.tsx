@@ -4,7 +4,7 @@
 export function ExpandAll({ target }: { target: string }) {
   const setAll = (open: boolean) =>
     document.querySelectorAll<HTMLDetailsElement>(`#${target} details[data-project]`).forEach((d) => (d.open = open));
-  const btn = "rounded-md px-2 py-1 text-xs font-medium text-brand-strong transition hover:bg-brand-soft focus-visible:outline-2 focus-visible:outline-brand";
+  const btn = "rounded-md px-2 py-1 text-meta font-medium text-brand-strong transition hover:bg-brand-soft focus-visible:outline-2 focus-visible:outline-brand";
   return (
     <div className="flex items-center gap-1">
       <button type="button" className={btn} onClick={() => setAll(true)}>Expand all</button>

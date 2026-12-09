@@ -30,7 +30,7 @@ export function ProgressBar({
       : "bg-gradient-to-r from-emerald-500 to-green-600";
   return (
     <div className="space-y-2">
-      <div className="flex items-baseline justify-between gap-2 text-[13px]">
+      <div className="flex items-baseline justify-between gap-2 text-[13px] lg:text-meta">
         <span className="text-slate-700">
           {label}: {completed} of {total} completed
           {atRisk > 0 && !muted && <span className="font-medium text-amber-700"> · {atRisk} at risk or delayed</span>}

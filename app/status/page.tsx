@@ -17,7 +17,7 @@ import { StatusFilters } from "@/components/status/status-filters";
 import { ProjectAccordion } from "@/components/status/project-accordion";
 import { ExpandAll } from "@/components/status/expand-all";
 import { config } from "@/lib/config";
-import { SummaryHero, SummaryTile, type TileTone } from "@/components/ui/summary-tile";
+import { KpiStrip, type KpiTone } from "@/components/ui/kpi-strip";
 import {
   IconActivity, IconAlertCircle, IconAlertTriangle, IconCalendar, IconCheckCircle, IconClock, IconHelp, IconZap,
 } from "@/components/ui/icons";
@@ -78,7 +78,7 @@ export default async function StatusPage({ searchParams }: PageProps<"/status">)
         <PageHeader
           icon={<IconActivity size={22} />}
           title="Project status"
-          description="Straight from Operations Managers' updates. Every status shows when and by whom it was recorded."
+          description="Track project progress, milestones and risks."
         />
 
         <StatusFilters
@@ -89,7 +89,7 @@ export default async function StatusPage({ searchParams }: PageProps<"/status">)
           projects={projects.map((p) => ({ id: p.id, name: p.name, verticalSlug: p.program.vertical.slug, programSlug: p.program.slug, donorIds: p.donors.map((d) => d.donor.id) }))}
         />
         {(filtered || ignored) && (
-          <p className="-mt-2 text-xs text-slate-500" aria-live="polite">
+          <p className="-mt-2 text-meta text-slate-500" aria-live="polite">
             {/* Decision D5: the summary and latest updates follow the filters; this says so. */}
             {filtered && <>Showing: <span className="font-medium text-slate-700">{scope}</span>. Summary and latest updates count these projects only.</>}
             {ignored && <span className="ml-1 text-amber-800">Some filters in the link weren&apos;t recognised and were ignored.</span>}
@@ -100,16 +100,16 @@ export default async function StatusPage({ searchParams }: PageProps<"/status">)
 
         {recent.length > 0 && (
           <section aria-labelledby="recent" className="rounded-2xl border border-slate-200/70 bg-white p-4 shadow-card">
-            <h2 id="recent" className="flex items-center gap-2 text-sm font-semibold">
+            <h2 id="recent" className="flex items-center gap-2 text-section font-semibold text-slate-900">
               <IconActivity size={16} className="text-brand" />
               Latest updates
             </h2>
             <ul className="mt-2 space-y-2">
               {recent.map((r) => (
-                <li key={r.latest!.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+                <li key={r.latest!.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-body">
                   <StatusBadge status={r.latest!.status} />
                   <span className="font-medium">{r.milestone.title}</span>
-                  <span className="text-xs text-muted-foreground">
+                  <span className="text-meta text-muted-foreground">
                     {r.project.name} · {formatRelative(r.latest!.recordedAt, now)} by {r.latest!.recordedByName}
                   </span>
                 </li>
@@ -145,7 +145,7 @@ export default async function StatusPage({ searchParams }: PageProps<"/status">)
         ) : (
           <section aria-labelledby="projects-title" className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 id="projects-title" className="text-sm font-semibold text-slate-900">
+              <h2 id="projects-title" className="text-section font-semibold text-slate-900">
                 {groups.size} project{groups.size === 1 ? "" : "s"}
                 <span className="font-normal text-slate-500"> · most attention first</span>
               </h2>
@@ -165,34 +165,16 @@ export default async function StatusPage({ searchParams }: PageProps<"/status">)
 }
 
 function SummaryBar({ summary }: { summary: ReturnType<typeof summarise> }) {
-  // Recorded counts of milestones by their latest status, plus the two freshness rules (overdue, stale).
-  const items: { label: string; value: number; tone: TileTone; icon: React.ReactNode }[] = [
-    { label: STATUS_LABELS.DELAYED, value: summary.DELAYED, tone: "red", icon: <IconAlertCircle size={18} /> },
-    { label: STATUS_LABELS.AT_RISK, value: summary.AT_RISK, tone: "amber", icon: <IconAlertTriangle size={18} /> },
-    { label: "Overdue", value: summary.overdue, tone: "red", icon: <IconCalendar size={18} /> },
-    { label: `No update in ${config.staleDays}+ days`, value: summary.stale, tone: "orange", icon: <IconClock size={18} /> },
-    { label: STATUS_LABELS.ON_TRACK, value: summary.ON_TRACK, tone: "green", icon: <IconZap size={18} /> },
-    { label: STATUS_LABELS.COMPLETED, value: summary.COMPLETED, tone: "sky", icon: <IconCheckCircle size={18} /> },
-    { label: "No update yet", value: summary.NO_UPDATE, tone: "slate", icon: <IconHelp size={18} /> },
+  // Recorded counts of milestones by their latest status, plus the two freshness rules (overdue, stale). Same figures as
+  // before; shown as one compact strip (portal refinements, section 3).
+  const items: { label: string; value: number; tone: KpiTone; icon: React.ReactNode }[] = [
+    { label: STATUS_LABELS.DELAYED, value: summary.DELAYED, tone: "red", icon: <IconAlertCircle size={14} /> },
+    { label: STATUS_LABELS.AT_RISK, value: summary.AT_RISK, tone: "amber", icon: <IconAlertTriangle size={14} /> },
+    { label: "Overdue", value: summary.overdue, tone: "red", icon: <IconCalendar size={14} /> },
+    { label: `No update in ${config.staleDays}+ days`, value: summary.stale, tone: "orange", icon: <IconClock size={14} /> },
+    { label: STATUS_LABELS.ON_TRACK, value: summary.ON_TRACK, tone: "green", icon: <IconZap size={14} /> },
+    { label: STATUS_LABELS.COMPLETED, value: summary.COMPLETED, tone: "sky", icon: <IconCheckCircle size={14} /> },
+    { label: "No update yet", value: summary.NO_UPDATE, tone: "slate", icon: <IconHelp size={14} /> },
   ];
-  return (
-    <section aria-labelledby="summary-title" className="space-y-2">
-      <h2 id="summary-title" className="sr-only">
-        Milestones by status
-      </h2>
-      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className="col-span-2 hidden sm:col-span-4 sm:block lg:col-span-1">
-          <SummaryHero icon={<IconActivity size={24} />} title="Summary" subtitle="Milestones by latest status" />
-        </div>
-        {items.map((i) => (
-          <div key={i.label} className="flex flex-col">
-            <dt className="sr-only">{i.label}</dt>
-            <dd className="flex-1">
-              <SummaryTile icon={i.icon} label={i.label} value={i.value} tone={i.tone} />
-            </dd>
-          </div>
-        ))}
-      </dl>
-    </section>
-  );
+  return <KpiStrip title="Milestones by status" items={items} />;
 }

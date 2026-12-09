@@ -59,7 +59,7 @@ export function MobileNav({
           >
             <IconBell size={20} />
             {alerts > 0 && (
-              <span className="absolute right-0.5 top-0.5 min-w-[18px] rounded-full bg-red-500 px-1 text-center text-[11px] font-semibold leading-[18px] text-white ring-2 ring-white">
+              <span className="absolute right-0.5 top-0.5 min-w-[18px] rounded-full bg-red-500 px-1 text-center text-badge font-semibold leading-[18px] text-white ring-2 ring-white">
                 {alerts > 99 ? "99+" : alerts}
               </span>
             )}

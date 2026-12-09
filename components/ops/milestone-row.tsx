@@ -41,16 +41,16 @@ export function MilestoneRow({ row, now, showProject = false }: { row: Milestone
         {mark && <span className="sr-only">{mark.label}: </span>}
         <div className="min-w-0 flex-1">
           <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
-            <p className="min-w-0 truncate text-sm font-medium text-slate-900 sm:flex-1" title={milestone.title}>
+            <p className="min-w-0 truncate text-item font-medium text-slate-900 sm:flex-1" title={milestone.title}>
               {milestone.title}
             </p>
-            <div className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-xs tabular-nums sm:justify-end">
+            <div className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-meta tabular-nums sm:justify-end">
               <StatusBadge status={latest?.status ?? null} />
               {due}
               {f.isStale && <span className="font-medium text-orange-800">No update in {f.daysSinceUpdate} days</span>}
             </div>
           </div>
-          {showProject && <p className="mt-0.5 truncate text-xs text-muted-foreground">{project.name}</p>}
+          {showProject && <p className="mt-0.5 truncate text-meta text-muted-foreground">{project.name}</p>}
         </div>
         <IconChevronRight size={16} className="shrink-0 text-slate-400" />
       </Link>

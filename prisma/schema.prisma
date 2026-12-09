@@ -99,6 +99,7 @@ model User {
   alerts               Alert[]
   aiRuns               AiRun[]
   evidence             Evidence[]
+  opsReports           OpsReport[]
 }
 
 // ---------- Sign-in (Task 19b, Better Auth core tables) ----------
@@ -334,6 +335,32 @@ model DonorUpdateSource {
 
   @@id([donorUpdateId, progressUpdateId])
   @@index([progressUpdateId])
+}
+
+// ---------- Operations Manager project reports (portal refinements, O1) ----------
+/// An internal project progress report made by an Operations Manager for projects assigned to them. Not a donor update:
+/// no donor, no approval, no sending. Frozen when generated (O1): `content` is the visual report and `evidence` is the
+/// copy of the recorded source data it was built from. The PDF, the Excel evidence file and the package all render from
+/// these two columns, so they always match each other, whatever happens to the records later.
+model OpsReport {
+  id          String   @id @default(cuid())
+  /// Shown on the report, the PDF and every evidence sheet, e.g. "OMR-20261209-K3F9QX".
+  reference   String   @unique
+  ownerId     String
+  owner       User     @relation(fields: [ownerId], references: [id])
+  periodStart DateTime @db.Date
+  periodEnd   DateTime @db.Date
+  /// "All assigned projects" was chosen (the projects are still listed in projectIds).
+  allAssigned Boolean  @default(false)
+  /// The projects covered, in report order. Plain IDs, not a foreign key: the snapshot stands on its own.
+  projectIds  String[]
+  /// Statuses are taken as of this moment, and only records saved up to it are used (the data cutoff).
+  dataCutoff  DateTime
+  generatedAt DateTime @default(now())
+  content     Json
+  evidence    Json
+
+  @@index([ownerId, generatedAt(sort: Desc)])
 }
 
 // ---------- System records ----------

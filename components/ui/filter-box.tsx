@@ -6,7 +6,7 @@ export const filterSelectClass =
 export function FilterBox({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="flex min-h-14 min-w-0 flex-col justify-center rounded-xl border border-slate-200 bg-white transition hover:border-slate-300 focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/20">
-      <span className="truncate px-3 pt-2 text-[11px] font-medium uppercase tracking-wide text-slate-500">{label}</span>
+      <span className="truncate px-3 pt-2 text-badge font-medium uppercase tracking-wide text-slate-500">{label}</span>
       {children}
     </label>
   );

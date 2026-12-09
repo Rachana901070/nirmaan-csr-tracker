@@ -7,7 +7,7 @@ const SHOWN = 5;
 
 function Items({ items, start = 1 }: { items: string[]; start?: number }) {
   return (
-    <ol start={start} className="list-decimal space-y-1 pl-5 text-sm text-slate-800 marker:text-xs marker:text-slate-400">
+    <ol start={start} className="list-decimal space-y-1 pl-5 text-body text-slate-800 marker:text-meta marker:text-slate-400">
       {items.map((a, i) => (
         <li key={i} className="break-words pl-0.5">
           {a}
@@ -23,7 +23,7 @@ export function PlannedActivities({ items, variant }: { items: string[]; variant
   if (variant === "folded") {
     return (
       <details className="group/pa">
-        <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded text-xs font-medium text-slate-600 hover:text-slate-900 [&::-webkit-details-marker]:hidden">
+        <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded text-meta font-medium text-slate-600 hover:text-slate-900 [&::-webkit-details-marker]:hidden">
           <IconListChecks size={14} className="text-slate-400" />
           Planned activities ({items.length})
           <IconChevronDown size={14} className="transition-transform group-open/pa:rotate-180" aria-hidden="true" />
@@ -37,7 +37,7 @@ export function PlannedActivities({ items, variant }: { items: string[]; variant
 
   return (
     <section aria-labelledby="planned-activities" className="rounded-2xl border border-slate-200/70 bg-white p-4 shadow-card">
-      <h2 id="planned-activities" className="flex flex-wrap items-baseline gap-x-2 text-sm font-semibold text-slate-900">
+      <h2 id="planned-activities" className="flex flex-wrap items-baseline gap-x-2 text-section font-semibold text-slate-900">
         <span className="flex items-center gap-2">
           <IconListChecks size={16} className="text-brand" />
           Planned activities ({items.length})

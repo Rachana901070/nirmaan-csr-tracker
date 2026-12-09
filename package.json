@@ -32,7 +32,9 @@
     "check:voice": "tsx scripts/check-voice.ts",
     "check:voice-api": "tsx scripts/check-voice-api.ts",
     "check:donor-scope": "tsx scripts/check-donor-scope.ts",
-    "check:visual-report": "tsx scripts/check-visual-report.ts"
+    "check:visual-report": "tsx scripts/check-visual-report.ts",
+    "check:ops-report": "tsx scripts/check-ops-report.ts",
+    "check:ops-report-api": "tsx scripts/check-ops-report-api.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
