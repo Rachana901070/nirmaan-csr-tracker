@@ -26,7 +26,7 @@ export function ImportForm({ kind, doneHref, doneLabel }: { kind: ImportKind; do
     setBusy(confirm ? "import" : "check");
     setError("");
     try {
-      const res = await fetch("/api/import", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ csv: text, confirm }) });
+      const res = await fetch("/api/import", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ csv: text, confirm, kind }) });
       const body = await res.json().catch(() => ({}));
       if (body.check) setCheck(body.check);
       if (confirm && res.ok && body.ok) {

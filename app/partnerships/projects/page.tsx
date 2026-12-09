@@ -56,7 +56,7 @@ export default async function ProjectsSetupPage({ searchParams }: PageProps<"/pa
         <PageHeader
           icon={<IconFolder size={22} />}
           title="Projects"
-          description="Set up projects and donor links. The assigned Operations Manager then adds the milestones."
+          description="Set up projects, donor links and each project's milestones. The assigned Operations Manager records progress."
         />
         <DoneNotice done={sp.done} />
 

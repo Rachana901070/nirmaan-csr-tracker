@@ -6,7 +6,7 @@ import { AppShell } from "@/components/shell/app-shell";
 import { syncDueAlerts } from "@/lib/alerts";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
-import { IconActivity, IconBell, IconCalendar, IconClock, IconFileText } from "@/components/ui/icons";
+import { IconActivity, IconBell, IconCalendar, IconClock, IconFileText, IconListChecks } from "@/components/ui/icons";
 import type { AlertType } from "@/generated/prisma/enums";
 
 export const metadata = { title: "Alerts" };
@@ -18,6 +18,7 @@ const TYPE_LABELS: Record<AlertType, string> = {
   MILESTONE_OVERDUE: "Overdue",
   MILESTONE_STALE: "No recent update",
   DONOR_UPDATE_DUE: "Donor update due",
+  MILESTONE_CHANGED: "Milestone changed",
 };
 
 const TYPE_ICON: Record<AlertType, React.ReactNode> = {
@@ -25,12 +26,14 @@ const TYPE_ICON: Record<AlertType, React.ReactNode> = {
   MILESTONE_OVERDUE: <IconCalendar size={18} />,
   MILESTONE_STALE: <IconClock size={18} />,
   DONOR_UPDATE_DUE: <IconFileText size={18} />,
+  MILESTONE_CHANGED: <IconListChecks size={18} />,
 };
 const TYPE_CHIP: Record<AlertType, string> = {
   PROGRESS_UPDATE_ADDED: "bg-sky-50 text-sky-700",
   MILESTONE_OVERDUE: "bg-red-50 text-red-700",
   MILESTONE_STALE: "bg-orange-50 text-orange-700",
   DONOR_UPDATE_DUE: "bg-violet-50 text-violet-700",
+  MILESTONE_CHANGED: "bg-teal-50 text-teal-700",
 };
 
 const TYPE_STYLES: Record<AlertType, string> = {
@@ -38,6 +41,7 @@ const TYPE_STYLES: Record<AlertType, string> = {
   MILESTONE_OVERDUE: "bg-red-600 text-white",
   MILESTONE_STALE: "bg-orange-100 text-orange-900",
   DONOR_UPDATE_DUE: "bg-violet-50 text-violet-900",
+  MILESTONE_CHANGED: "bg-teal-50 text-teal-900",
 };
 
 export default async function AlertsPage() {

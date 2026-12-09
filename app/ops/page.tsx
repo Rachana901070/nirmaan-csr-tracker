@@ -1,6 +1,7 @@
 // Ops home (plan T7, workflow W1): an Operations Manager's own milestones, phone-first.
 // My milestones redesign (layout A): a compact figure strip, one always-open "Needs attention" list across projects,
 // then one fold-out card per project with its milestones as compact rows. Order comes from sortForOpsHome.
+// Operations Managers record progress only; Partnerships define milestones (decision A14 change), so no manage links.
 import { requirePageUser } from "@/lib/access";
 import { getMilestoneStatuses, needsAttention, sortForOpsHome } from "@/lib/status";
 import { AppShell } from "@/components/shell/app-shell";
@@ -8,12 +9,11 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Notice } from "@/components/ui/notice";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ProgrammeIcon } from "@/components/ui/programme-icon";
-import { IconAlertTriangle, IconCheckCircle, IconChevronRight, IconListChecks, IconUpload } from "@/components/ui/icons";
+import { IconAlertTriangle, IconCheckCircle, IconListChecks } from "@/components/ui/icons";
 import { MilestoneRow } from "@/components/ops/milestone-row";
 import { ProjectGroup } from "@/components/ops/project-group";
 import { StatusBadge } from "@/components/status-badge";
 import { formatDateTime } from "@/lib/freshness";
-import Link from "next/link";
 import { db } from "@/lib/db";
 
 export const metadata = { title: "My milestones" };
@@ -93,10 +93,10 @@ export default async function OpsHome({ searchParams }: PageProps<"/ops">) {
         {rows.length === 0 &&
           (myProjects.length === 0 ? (
             <EmptyState title="No projects assigned to you yet">
-              Partnerships assigns each project to its Operations Manager. Once a project is assigned to you, it appears here and you can add its milestones.
+              Partnerships assigns each project to its Operations Manager and sets its milestones. Once a project is assigned to you, it appears here and you record progress against it.
             </EmptyState>
           ) : (
-            <EmptyState title="No milestones yet">Open a project below and choose <strong>Add milestones</strong>, or import them from a spreadsheet.</EmptyState>
+            <EmptyState title="No milestones yet">Partnerships adds the milestones for your projects. They will appear here, grouped by project.</EmptyState>
           ))}
 
         {rows.length > 0 && (
@@ -139,27 +139,18 @@ export default async function OpsHome({ searchParams }: PageProps<"/ops">) {
             </h2>
             <ul className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200/70 bg-white text-sm shadow-card">
               {otherProjects.map((p) => (
-                <li key={p.id}>
-                  <Link href={`/ops/projects/${p.id}`} className="flex items-center justify-between gap-3 px-4 py-2.5 transition-colors hover:bg-slate-50">
-                    <span className="flex min-w-0 items-center gap-3">
-                      <ProgrammeIcon programme={p.programme} size="sm" />
-                      <span className="min-w-0 truncate font-medium">{p.name}</span>
-                    </span>
-                    <span className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
-                      {STATE_LABEL[p.state as keyof typeof STATE_LABEL]} · {p._count.milestones} milestones <IconChevronRight size={14} />
-                    </span>
-                  </Link>
+                <li key={p.id} className="flex items-center justify-between gap-3 px-4 py-2.5">
+                  <span className="flex min-w-0 items-center gap-3">
+                    <ProgrammeIcon programme={p.programme} size="sm" />
+                    <span className="min-w-0 truncate font-medium">{p.name}</span>
+                  </span>
+                  <span className="shrink-0 text-xs text-muted-foreground">
+                    {STATE_LABEL[p.state as keyof typeof STATE_LABEL]} · {p._count.milestones} milestones
+                  </span>
                 </li>
               ))}
             </ul>
           </section>
-        )}
-
-        {myProjects.length > 0 && (
-          <Link href="/import" className="inline-flex items-center gap-1.5 py-1 text-sm font-medium text-brand-strong hover:underline">
-            <IconUpload size={16} />
-            Import milestones from CSV
-          </Link>
         )}
       </div>
     </AppShell>

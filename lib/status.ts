@@ -15,7 +15,8 @@ export type MilestoneStatusFilter = {
 };
 
 export type MilestoneStatusRow = {
-  milestone: { id: string; title: string; sortOrder: number; plannedDueDate: Date };
+  /** plannedActivities: set by Partnerships (ms-7); read-only for everyone else. */
+  milestone: { id: string; title: string; sortOrder: number; plannedDueDate: Date; plannedActivities: string[] };
   project: { id: string; name: string; programme: string; location: string; operationsManagerName: string };
   latest: {
     id: string;
@@ -51,6 +52,7 @@ export async function getMilestoneStatuses(
       title: true,
       sortOrder: true,
       plannedDueDate: true,
+      plannedActivities: true,
       project: {
         select: { id: true, name: true, programme: true, location: true, operationsManager: { select: { name: true } } },
       },
@@ -89,7 +91,7 @@ export async function getMilestoneStatuses(
         }
       : null;
     return {
-      milestone: { id: m.id, title: m.title, sortOrder: m.sortOrder, plannedDueDate: m.plannedDueDate },
+      milestone: { id: m.id, title: m.title, sortOrder: m.sortOrder, plannedDueDate: m.plannedDueDate, plannedActivities: m.plannedActivities },
       project: {
         id: m.project.id,
         name: m.project.name,

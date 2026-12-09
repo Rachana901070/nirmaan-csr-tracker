@@ -39,6 +39,22 @@ type UpdateSeed = {
   expectedInDays?: number; // expected completion, required when DELAYED
 };
 type MilestoneSeed = { title: string; dueInDays: number; updates: UpdateSeed[] };
+
+// Planned activities set by Partnerships (decisions A14 change, ms-7), on a few milestones so the demo shows them.
+const PLANNED_ACTIVITIES: Record<string, string[]> = {
+  "Toilet blocks built in 5 schools": [
+    "Conduct school site assessments",
+    "Procure construction materials",
+    "Complete civil construction",
+    "Install sanitation facilities",
+    "Conduct final inspection",
+    "Hand over blocks to school management committees",
+  ],
+  "Handwashing stations installed": ["Agree station locations with each school", "Install stations and water connections", "Test water flow and drainage"],
+  "First bulk order delivered": ["Confirm order quantities with the buyer", "Buy fabric and trims", "Cut, stitch and check quality", "Pack and deliver"],
+  "Mid-course assessment": ["Prepare the assessment paper", "Run the assessment for both batches", "Share results with trainers"],
+  "Reading-level baseline and endline": ["Train volunteers to run the reading test", "Run the baseline in all 10 schools", "Run the endline and compare"],
+};
 type ProjectSeed = {
   key: string;
   name: string;
@@ -277,7 +293,7 @@ async function main() {
 
     for (const [i, m] of p.milestones.entries()) {
       const milestone = await db.milestone.create({
-        data: { projectId: project.id, title: m.title, sortOrder: i + 1, plannedDueDate: dateIn(m.dueInDays), createdAt: dateIn(Math.min(p.startInDays, 0)) },
+        data: { projectId: project.id, title: m.title, sortOrder: i + 1, plannedDueDate: dateIn(m.dueInDays), plannedActivities: PLANNED_ACTIVITIES[m.title] ?? [], createdAt: dateIn(Math.min(p.startInDays, 0)) },
       });
       milestoneCount++;
       for (const u of m.updates) {

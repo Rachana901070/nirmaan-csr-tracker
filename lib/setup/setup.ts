@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import type { CurrentUser } from "@/lib/access";
 import { AccessError } from "@/lib/errors";
 import { writeAudit, diff } from "@/lib/audit";
+import { alertMilestoneChanged } from "@/lib/alerts";
 import { Prisma } from "@/generated/prisma/client";
 import {
   milestoneDateWarning,
@@ -89,6 +90,7 @@ export async function addMilestone(user: CurrentUser, projectId: string, input: 
         title: input.title,
         plannedDueDate: toDbDate(input.plannedDueDate),
         sortOrder: input.sortOrder ?? (last?.sortOrder ?? 0) + 1,
+        plannedActivities: input.plannedActivities ?? [],
       },
     });
     await writeAudit(tx, {
@@ -96,8 +98,9 @@ export async function addMilestone(user: CurrentUser, projectId: string, input: 
       entityType: "Milestone",
       entityId: milestone.id,
       action: "create",
-      after: { projectId, title: input.title, plannedDueDate: input.plannedDueDate },
+      after: { projectId, title: input.title, plannedDueDate: input.plannedDueDate, plannedActivities: input.plannedActivities ?? [] },
     });
+    await alertMilestoneChanged(tx, { milestoneId: milestone.id, projectId, title: input.title, change: "added" });
     return { milestone, warning: milestoneDateWarning(input.plannedDueDate, project) };
   });
 }
@@ -112,6 +115,7 @@ export async function editMilestone(user: CurrentUser, milestoneId: string, inpu
       ...(input.title !== undefined ? { title: input.title } : {}),
       ...(input.plannedDueDate !== undefined ? { plannedDueDate: toDbDate(input.plannedDueDate) } : {}),
       ...(input.sortOrder !== undefined ? { sortOrder: input.sortOrder } : {}),
+      ...(input.plannedActivities !== undefined ? { plannedActivities: input.plannedActivities } : {}),
     };
     const changes = diff(current, next);
     if (!changes.changed) return { milestone: current, warning: null, changed: false };
@@ -119,6 +123,7 @@ export async function editMilestone(user: CurrentUser, milestoneId: string, inpu
     const milestone = await tx.milestone.update({ where: { id: milestoneId }, data: next });
     // E3: a changed due date is audited; overdue always uses the current date.
     await writeAudit(tx, { actorId: user.id, entityType: "Milestone", entityId: milestoneId, action: "update", before: changes.before, after: changes.after });
+    await alertMilestoneChanged(tx, { milestoneId, projectId: current.projectId, title: milestone.title, change: "changed" });
     const warning = input.plannedDueDate ? milestoneDateWarning(input.plannedDueDate, current.project) : null;
     return { milestone, warning, changed: true };
   });

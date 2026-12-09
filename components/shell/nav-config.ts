@@ -9,7 +9,6 @@ export type NavItem = { href: string; label: string; icon: NavIcon };
 export const NAV_BY_ROLE: Record<Role, NavItem[]> = {
   OPERATIONS_MANAGER: [
     { href: "/ops", label: "My milestones", icon: "work" },
-    { href: "/import", label: "Import milestones", icon: "import" },
   ],
   PARTNERSHIPS: [
     { href: "/status", label: "Project status", icon: "status" },

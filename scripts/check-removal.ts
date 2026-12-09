@@ -44,7 +44,7 @@ async function main() {
     // --- R1: project delete while empty ---------------------------------------------------
     const p1 = await createProject(pa, { name: `${TAG} empty project`, programme: "Test", location: "Test", startDate: "2027-01-01", endDate: "2027-12-31", operationsManagerId: ops.id, state: "ACTIVE" });
     created.projects.push(p1.id);
-    const { milestone: m1 } = await addMilestone(ops, p1.id, { title: "Empty milestone", plannedDueDate: "2027-03-01" });
+    const { milestone: m1 } = await addMilestone(pa, p1.id, { title: "Empty milestone", plannedDueDate: "2027-03-01" });
     await linkDonor(pa, p1.id, { donorId: brightwater.id, reportingFrequency: "QUARTERLY" });
     const del = await deleteProject(pa, p1.id);
     expect("Empty project is deleted with its milestone and link", del.milestones === 1 && del.donorLinks === 1 && !(await db.project.findUnique({ where: { id: p1.id } })));
@@ -62,8 +62,8 @@ async function main() {
     try {
       const rows = await getMilestoneStatuses({});
       expect("Archived project disappears from status, Ops home and alerts queries", !rows.some((r) => r.project.id === seeded.id));
-      const imp = await checkImport(ops, `project_name,milestone_title,planned_due_date\r\n${seeded.name.includes(",") ? `"${seeded.name}"` : seeded.name},New one,2027-01-01`);
-      expect("CSV milestone import skips archived projects", imp.plan === null && /not one of your projects/.test(imp.rowErrors[0]?.messages[0] ?? ""));
+      const imp = await checkImport(pa, `project_name,milestone_title,planned_due_date\r\n${seeded.name.includes(",") ? `"${seeded.name}"` : seeded.name},New one,2027-01-01`, "milestones");
+      expect("CSV milestone import skips archived projects", imp.plan === null && /doesn't match a project/.test(imp.rowErrors[0]?.messages[0] ?? ""));
       expect("Archive is audited as 'archive'", !!(await db.auditLog.findFirst({ where: { entityId: seeded.id, action: "archive" } })));
     } finally {
       await updateProject(pa, seeded.id, { state: "ACTIVE" });
@@ -72,11 +72,11 @@ async function main() {
 
     // --- R1: milestone delete ------------------------------------------------------------
     const own = await db.project.findFirstOrThrow({ where: { operationsManagerId: ops.id, state: "ACTIVE" } });
-    const { milestone: m2 } = await addMilestone(ops, own.id, { title: `${TAG} milestone`, plannedDueDate: "2027-02-01" });
-    await deleteMilestone(ops, m2.id);
+    const { milestone: m2 } = await addMilestone(pa, own.id, { title: `${TAG} milestone`, plannedDueDate: "2027-02-01" });
+    await deleteMilestone(pa, m2.id);
     expect("Milestone with no updates is deleted and audited", !(await db.milestone.findUnique({ where: { id: m2.id } })) && !!(await db.auditLog.findFirst({ where: { entityId: m2.id, action: "delete" } })));
     const used = await db.milestone.findFirstOrThrow({ where: { progressUpdates: { some: {} } } });
-    expect("Milestone with updates is refused, with advice to edit", await refuses(() => deleteMilestone(ops, used.id), /edit its title/i));
+    expect("Milestone with updates is refused, with advice to edit", await refuses(() => deleteMilestone(pa, used.id), /edit its title/i));
 
     // --- R3: unlink blocked while an unsent donor update includes the project ---------------
     const link = await db.projectDonor.findFirstOrThrow({ where: { project: { state: "ACTIVE", milestones: { some: { progressUpdates: { some: {} } } } } }, include: { donor: true, project: true } });
@@ -123,25 +123,28 @@ async function main() {
         fetch(`${base}${path}`, { method, headers: { cookie: cookies.get(userId)!, origin: base, "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined }).then((r) => r.status);
       const p3 = await createProject(pa, { name: `${TAG} api project`, programme: "Test", location: "Test", startDate: "2027-01-01", endDate: "2027-12-31", operationsManagerId: ops.id, state: "ACTIVE" });
       created.projects.push(p3.id);
-      const { milestone: m3 } = await addMilestone(ops, p3.id, { title: "API milestone", plannedDueDate: "2027-02-01" });
+      const { milestone: m3 } = await addMilestone(pa, p3.id, { title: "API milestone", plannedDueDate: "2027-02-01" });
       expect("Viewer can't delete a project (403)", (await call(viewer.id, "DELETE", `/api/projects/${p3.id}`)) === 403);
       expect("Ops Manager can't delete a project (403)", (await call(ops.id, "DELETE", `/api/projects/${p3.id}`)) === 403);
       expect("Ops Manager can't archive a project (403)", (await call(ops.id, "PATCH", `/api/projects/${p3.id}`, { state: "ARCHIVED" })) === 403);
+      // Decision A14 change: Partnerships manage milestones; even the assigned Ops Manager gets 403.
+      expect("Assigned Ops Manager can't delete a milestone (403)", (await call(ops.id, "DELETE", `/api/milestones/${m3.id}`)) === 403);
       expect("Another Ops Manager can't delete this milestone (403)", (await call(otherOps.id, "DELETE", `/api/milestones/${m3.id}`)) === 403);
-      expect("Partnerships can't delete a milestone (403)", (await call(pa.id, "DELETE", `/api/milestones/${m3.id}`)) === 403);
+      expect("Viewer can't delete a milestone (403)", (await call(viewer.id, "DELETE", `/api/milestones/${m3.id}`)) === 403);
       await updateProject(pa, p3.id, { state: "ARCHIVED" });
-      expect("Archived project is read-only: adding a milestone gets 409", (await call(ops.id, "POST", `/api/projects/${p3.id}/milestones`, { title: "Blocked", plannedDueDate: "2027-02-01" })) === 409);
-      expect("Archived project is read-only: deleting its milestone gets 409", (await call(ops.id, "DELETE", `/api/milestones/${m3.id}`)) === 409);
+      expect("Archived project is read-only: adding a milestone gets 409", (await call(pa.id, "POST", `/api/projects/${p3.id}/milestones`, { title: "Blocked", plannedDueDate: "2027-02-01" })) === 409);
+      expect("Archived project is read-only: deleting its milestone gets 409", (await call(pa.id, "DELETE", `/api/milestones/${m3.id}`)) === 409);
       await updateProject(pa, p3.id, { state: "ACTIVE" });
       expect("Ops Manager can't add a donor (403)", (await call(ops.id, "POST", "/api/donors", { name: "X", contactPerson: "Y", contactEmail: "z@example.com" })) === 403);
       expect("Project with updates: API answers 409, not 500", (await call(pa.id, "DELETE", `/api/projects/${seeded.id}`)) === 409);
-      expect("Assigned Ops Manager deletes the milestone (200)", (await call(ops.id, "DELETE", `/api/milestones/${m3.id}`)) === 200);
+      expect("Partnerships delete the milestone (200)", (await call(pa.id, "DELETE", `/api/milestones/${m3.id}`)) === 200);
       expect("Partnerships deletes the empty project (200)", (await call(pa.id, "DELETE", `/api/projects/${p3.id}`)) === 200);
     }
   } finally {
     const ids = created.projects;
     const ms = (await db.milestone.findMany({ where: { projectId: { in: ids } }, select: { id: true } })).map((m) => m.id);
     await db.donorUpdate.deleteMany({ where: { id: { in: created.donorUpdates } } });
+    await db.alert.deleteMany({ where: { type: "MILESTONE_CHANGED", createdAt: { gte: startedAt }, message: { contains: TAG } } });
     await db.project.deleteMany({ where: { id: { in: ids } } });
     await db.donor.deleteMany({ where: { id: { in: created.donors } } });
     // Only this run's audit rows: by this script's test users, since it started, about records it touched.

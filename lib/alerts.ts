@@ -5,11 +5,14 @@
 //        Overdue milestone        -> its Operations Manager and every Partnerships user
 //        Stale milestone (A7)     -> its Operations Manager (Partnerships already sees the flag)
 //        Donor update due (7 days, from the link's next-update date) -> every Partnerships user
+//   3. On milestone change (decision ms-5): Partnerships add, change or delete a milestone -> its project's
+//        Operations Manager (alertMilestoneChanged, written in the same transaction as the change).
 // Each alert has a dedupe key, unique per user, so reloading a page never repeats an alert.
 // Viewers get no alerts (read-only Leadership role).
 import { db } from "@/lib/db";
 import type { CurrentUser } from "@/lib/access";
 import type { AlertType } from "@/generated/prisma/enums";
+import type { Prisma } from "@/generated/prisma/client";
 import { getMilestoneStatuses } from "@/lib/status";
 import { dbDateKey, formatDate, localDateKey } from "@/lib/freshness";
 import { STATUS_LABELS } from "@/lib/validation/common";
@@ -52,6 +55,31 @@ export async function alertProgressUpdate(updateId: string) {
   } catch (error) {
     console.error("alertProgressUpdate failed", error);
   }
+}
+
+const CHANGE_WORDS = { added: "added", changed: "changed", deleted: "deleted" } as const;
+
+/**
+ * On milestone change (decision ms-5): tell the project's Operations Manager that Partnerships added, changed or
+ * deleted one of their milestones. Runs inside the change's transaction, so there is never a change without its alert.
+ */
+export async function alertMilestoneChanged(
+  tx: Prisma.TransactionClient,
+  e: { milestoneId: string; projectId: string; title: string; change: keyof typeof CHANGE_WORDS },
+) {
+  const project = await tx.project.findUniqueOrThrow({ where: { id: e.projectId }, select: { name: true, operationsManagerId: true } });
+  await tx.alert.create({
+    data: {
+      userId: project.operationsManagerId,
+      type: "MILESTONE_CHANGED",
+      entityType: "Milestone",
+      entityId: e.milestoneId,
+      message: `Partnerships ${CHANGE_WORDS[e.change]} the milestone "${e.title}" (${project.name}).`,
+      href: e.change === "deleted" ? "/ops" : `/ops/milestones/${e.milestoneId}`,
+      // One alert per change: the time keeps repeated edits apart.
+      dedupeKey: `milestone-${e.change}:${e.milestoneId}:${new Date().toISOString()}`,
+    },
+  });
 }
 
 /** On due dates: create any missing overdue, stale and donor-update-due alerts for this user. */

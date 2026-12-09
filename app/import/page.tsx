@@ -1,6 +1,7 @@
 // CSV import (S-4, A3): download the fixed template, upload, preview every row, then import all or nothing.
-// The template follows the role (A14): Partnerships imports projects with donor links,
-// an Operations Manager imports milestones for their own projects.
+// Only Partnerships import (decision ms-2). They pick a template: projects with donor links, or milestones for
+// existing projects. Operations Managers no longer define milestones, so they are sent back to their home.
+import Link from "next/link";
 import { requirePageUser } from "@/lib/access";
 import { AppShell } from "@/components/shell/app-shell";
 import { PageHeader } from "@/components/ui/page-header";
@@ -13,16 +14,17 @@ export const metadata = { title: "Import from CSV" };
 
 export const dynamic = "force-dynamic";
 
-const BACK = {
-  OPERATIONS_MANAGER: { href: "/ops", label: "My milestones" },
-  PARTNERSHIPS: { href: "/partnerships/projects", label: "Projects" },
-} as const;
+const BACK = { href: "/partnerships/projects", label: "Projects" } as const;
+const KINDS = [
+  { kind: "projects", label: "Projects" },
+  { kind: "milestones", label: "Milestones" },
+] as const;
 
-export default async function ImportPage() {
-  const user = await requirePageUser("PARTNERSHIPS", "OPERATIONS_MANAGER");
-  const kind = importKindFor(user);
+export default async function ImportPage({ searchParams }: PageProps<"/import">) {
+  const user = await requirePageUser("PARTNERSHIPS");
+  const kind = importKindFor(user, (await searchParams).kind);
   const t = TEMPLATES[kind];
-  const back = BACK[user.role as keyof typeof BACK];
+  const back = BACK;
 
   return (
     <AppShell user={user} width="narrow">
@@ -32,6 +34,19 @@ export default async function ImportPage() {
           title="Import from CSV"
           description={`${t.label}. Every row is checked first; if any row has a problem, nothing is imported.`}
         />
+
+        <nav aria-label="What to import" className="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
+          {KINDS.map((k) => (
+            <Link
+              key={k.kind}
+              href={`/import?kind=${k.kind}`}
+              aria-current={k.kind === kind ? "page" : undefined}
+              className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${k.kind === kind ? "bg-brand text-white" : "text-slate-700 hover:bg-slate-50"}`}
+            >
+              {k.label}
+            </Link>
+          ))}
+        </nav>
 
         <section aria-labelledby="step-template" className="space-y-2 rounded-2xl border border-slate-200/70 bg-white shadow-card p-4">
           <h2 id="step-template" className="flex items-center gap-2 font-semibold">
@@ -44,13 +59,13 @@ export default async function ImportPage() {
             ))}
           </ul>
           <p className="text-xs text-muted-foreground">Columns: {t.columns.join(", ")}</p>
-          <a href="/api/import/template" className="inline-flex items-center gap-1.5 rounded-xl border border-brand/40 bg-white px-3 py-2 text-sm font-medium text-brand-strong shadow-sm transition-colors hover:bg-brand-soft">
+          <a href={`/api/import/template?kind=${kind}`} className="inline-flex items-center gap-1.5 rounded-xl border border-brand/40 bg-white px-3 py-2 text-sm font-medium text-brand-strong shadow-sm transition-colors hover:bg-brand-soft">
             <IconFileText size={16} />
             Download template ({t.fileName})
           </a>
         </section>
 
-        <ImportForm kind={kind} doneHref={back.href} doneLabel={back.label} />
+        <ImportForm key={kind} kind={kind} doneHref={back.href} doneLabel={back.label} />
       </div>
     </AppShell>
   );

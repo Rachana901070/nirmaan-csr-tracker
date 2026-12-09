@@ -11,7 +11,8 @@ import { ConfirmAction } from "@/components/removal/confirm-action";
 import { ProgrammeIcon } from "@/components/ui/programme-icon";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { Avatar } from "@/components/ui/avatar";
-import { IconMapPin, IconUser } from "@/components/ui/icons";
+import Link from "next/link";
+import { IconChevronRight, IconListChecks, IconMapPin, IconUser } from "@/components/ui/icons";
 import { CardMenu } from "@/components/projects/card-menu";
 import { displayName } from "@/components/shell/nav-config";
 
@@ -55,6 +56,16 @@ export function ProjectCard({ p, donors, opsManagers, hrefAfter }: Props) {
         </div>
 
         <ProgressBar completed={p.completedCount} total={p.milestoneCount} atRisk={p.atRiskCount} muted={archived || p.state === "ON_HOLD"} />
+
+        {/* Decision ms-1: Partnerships manage milestones and planned activities on the project's own page. */}
+        <Link
+          href={`/partnerships/projects/${p.id}`}
+          className="relative z-10 -mt-2 inline-flex items-center gap-1.5 rounded-lg py-1 text-sm font-medium text-brand-strong hover:underline"
+        >
+          <IconListChecks size={16} />
+          {p.milestoneCount === 0 ? (archived ? "Milestones" : "Add milestones") : `Milestones (${p.milestoneCount})`}
+          <IconChevronRight size={14} />
+        </Link>
       </div>
 
       <CardMenu
@@ -81,7 +92,7 @@ export function ProjectCard({ p, donors, opsManagers, hrefAfter }: Props) {
         <div className="space-y-3 p-4">
           <p className="text-xs text-muted-foreground">
             {plural(p.updateCount, "progress update")} · {formatDate(p.startDate)} to {formatDate(p.endDate)}
-            {p.milestoneCount === 0 ? " · the Operations Manager adds milestones" : ""}
+            {p.milestoneCount === 0 ? " · no milestones yet" : ""}
             {archived ? " · archived projects are read-only" : ""}
           </p>
 

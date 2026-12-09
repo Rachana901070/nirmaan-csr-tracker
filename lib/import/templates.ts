@@ -24,7 +24,7 @@ export const TEMPLATES = {
     ],
   },
   milestones: {
-    label: "Milestones for your projects",
+    label: "Milestones for existing projects",
     fileName: "nirmaan-milestones-template.csv",
     columns: ["project_name", "milestone_title", "planned_due_date"],
     example: [
@@ -32,9 +32,10 @@ export const TEMPLATES = {
       ["Solar Lighting for Schools, Kolhapur", "Panels installed in first 6 schools", "15/04/2027"],
     ],
     help: [
-      "One row per milestone. project_name must be one of the projects assigned to you.",
+      "One row per milestone. project_name must match an existing project that isn't archived.",
       "Milestones are added in the order of the rows, after any the project already has.",
       "Dates as YYYY-MM-DD or DD/MM/YYYY. A date outside the project's dates is imported with a warning.",
+      "Planned activities aren't part of the import. Add them on each project's Milestones page.",
     ],
   },
 } as const;

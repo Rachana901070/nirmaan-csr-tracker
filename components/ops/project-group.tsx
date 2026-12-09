@@ -1,14 +1,14 @@
 // One project on My milestones (redesign, layout A): a fold-out card using the browser's own <details>,
 // so it needs no JavaScript and works with the keyboard and screen readers.
 // Header: programme icon, name, how many need attention, "X of Y done" with a thin bar, and the next due milestone.
-// Inside: open milestones ("Coming up") in Ops order, completed ones folded, and the link to add or edit milestones.
-import Link from "next/link";
+// Inside: open milestones ("Coming up") in Ops order and completed ones folded. Milestones are defined by
+// Partnerships (decision A14 change), so there is no add or edit link here.
 import { needsAttention, type MilestoneStatusRow } from "@/lib/status";
 import { formatDue } from "@/lib/freshness";
 import { progressPercent } from "@/lib/progress";
 import { ProgrammeIcon } from "@/components/ui/programme-icon";
 import { MilestoneRow } from "@/components/ops/milestone-row";
-import { IconCheckCircle, IconChevronDown, IconPencil } from "@/components/ui/icons";
+import { IconCheckCircle, IconChevronDown } from "@/components/ui/icons";
 
 export function ProjectGroup({
   project,
@@ -83,6 +83,7 @@ export function ProjectGroup({
           </>
         )}
         {open.length === 0 && rows.length > 0 && <p className="px-4 py-2.5 text-sm text-slate-600">Every milestone is completed.</p>}
+        {rows.length === 0 && <p className="px-4 py-2.5 text-sm text-slate-600">No milestones yet. Partnerships adds them.</p>}
         {done.length > 0 && (
           <details className="group/done border-t border-slate-100">
             <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-2 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
@@ -97,13 +98,6 @@ export function ProjectGroup({
             </ul>
           </details>
         )}
-        <Link
-          href={`/ops/projects/${project.id}`}
-          className="flex items-center gap-1.5 border-t border-slate-100 px-4 py-2.5 text-xs font-medium text-brand-strong transition-colors hover:bg-slate-50"
-        >
-          <IconPencil size={14} />
-          {rows.length === 0 ? "Add milestones" : "Add or edit milestones"}
-        </Link>
       </div>
     </details>
   );

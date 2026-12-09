@@ -34,8 +34,11 @@ export async function requireUser(...roles: Role[]): Promise<CurrentUser> {
   return user;
 }
 
-/** Only the project's assigned Operations Manager may write its milestones and progress (Step 4). */
-export async function requireProjectWriter(user: CurrentUser, projectId: string, opts: { allowArchived?: boolean } = {}): Promise<void> {
+/**
+ * Recording progress (Step 4): only the project's assigned Operations Manager may save progress updates, use the
+ * update assistant or add photos. Milestone management is a separate check (requireMilestoneManager, decision A14 change).
+ */
+export async function requireProgressRecorder(user: CurrentUser, projectId: string, opts: { allowArchived?: boolean } = {}): Promise<void> {
   if (user.role !== "OPERATIONS_MANAGER") throw new AccessError(403, "Only Operations Managers can do this.");
   const project = await db.project.findUnique({ where: { id: projectId }, select: { operationsManagerId: true, state: true } });
   if (!project) throw new AccessError(404, "Project not found.");
@@ -47,10 +50,30 @@ export async function requireProjectWriter(user: CurrentUser, projectId: string,
 }
 
 /** Same check, starting from a milestone (used by the save-update API in Task 8). */
-export async function requireMilestoneWriter(user: CurrentUser, milestoneId: string): Promise<{ projectId: string }> {
+export async function requireMilestoneRecorder(user: CurrentUser, milestoneId: string): Promise<{ projectId: string }> {
   const milestone = await db.milestone.findUnique({ where: { id: milestoneId }, select: { projectId: true } });
   if (!milestone) throw new AccessError(404, "Milestone not found.");
-  await requireProjectWriter(user, milestone.projectId);
+  await requireProgressRecorder(user, milestone.projectId);
+  return milestone;
+}
+
+/**
+ * Managing milestones (decisions A14 change, ms-1, ms-2): Partnerships create, edit and delete milestones and their
+ * planned activities, and import milestones. Operations Managers only record progress against them.
+ */
+export async function requireMilestoneManager(user: CurrentUser, projectId: string, opts: { allowArchived?: boolean } = {}): Promise<void> {
+  if (user.role !== "PARTNERSHIPS") throw new AccessError(403, "Only Partnerships can add or change milestones.");
+  const project = await db.project.findUnique({ where: { id: projectId }, select: { state: true } });
+  if (!project) throw new AccessError(404, "Project not found.");
+  if (project.state === "ARCHIVED" && !opts.allowArchived) throw new ConflictError("This project is archived. Restore it before changing its milestones.");
+}
+
+/** Same check, starting from a milestone. */
+export async function requireMilestoneManagerFor(user: CurrentUser, milestoneId: string): Promise<{ projectId: string }> {
+  if (user.role !== "PARTNERSHIPS") throw new AccessError(403, "Only Partnerships can add or change milestones.");
+  const milestone = await db.milestone.findUnique({ where: { id: milestoneId }, select: { projectId: true } });
+  if (!milestone) throw new AccessError(404, "Milestone not found.");
+  await requireMilestoneManager(user, milestone.projectId);
   return milestone;
 }
 

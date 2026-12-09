@@ -2,7 +2,7 @@
 // Rules: assigned Operations Manager only (Step 4, E10); Step 4 validation; server sets time and author;
 // a repeated requestId returns the first save instead of a duplicate (E1, TC4); append-only (S1).
 import { db } from "@/lib/db";
-import { apiError, requireMilestoneWriter, requireUser } from "@/lib/access";
+import { apiError, requireMilestoneRecorder, requireUser } from "@/lib/access";
 import { parseJson, progressUpdateSchema, toDbDate, ValidationError } from "@/lib/validation";
 import { Prisma } from "@/generated/prisma/client";
 import { alertProgressUpdate } from "@/lib/alerts";
@@ -12,7 +12,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/milestones/
   try {
     const user = await requireUser("OPERATIONS_MANAGER");
     const { id: milestoneId } = await ctx.params;
-    await requireMilestoneWriter(user, milestoneId);
+    await requireMilestoneRecorder(user, milestoneId);
     const input = await parseJson(request, progressUpdateSchema);
 
     // E1: same requestId already saved (double tap, or a retry after poor signal) -> return that entry.

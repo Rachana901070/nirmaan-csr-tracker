@@ -22,7 +22,7 @@ export function diff<T extends Record<string, unknown>>(before: T, after: Partia
   const show = (v: unknown): Prisma.InputJsonValue =>
     v instanceof Date ? v.toISOString().slice(0, 10) : ((v ?? null) as Prisma.InputJsonValue);
   for (const key of Object.keys(after)) {
-    if (show(before[key]) !== show(after[key])) {
+    if (JSON.stringify(show(before[key])) !== JSON.stringify(show(after[key]))) { // also compares lists
       b[key] = show(before[key]);
       a[key] = show(after[key]);
     }

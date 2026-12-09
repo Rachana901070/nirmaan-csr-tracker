@@ -28,19 +28,21 @@ export type ImportCheck = {
   plan: ProjectPlan | MilestonePlan | null; // null when anything failed
 };
 
-/** Role decides the template (A14): Partnerships -> projects, Operations Manager -> milestones. */
-export function importKindFor(user: CurrentUser): ImportKind {
-  if (user.role === "PARTNERSHIPS") return "projects";
-  if (user.role === "OPERATIONS_MANAGER") return "milestones";
-  throw new AccessError(403, "Your role can't import data.");
+/**
+ * Only Partnerships import (decision ms-2): projects with donor links, or milestones for any active project.
+ * Operations Managers no longer define milestones, so they can't import them either.
+ */
+export function importKindFor(user: CurrentUser, requested: unknown = "projects"): ImportKind {
+  if (user.role !== "PARTNERSHIPS") throw new AccessError(403, "Only Partnerships can import data.");
+  return requested === "milestones" ? "milestones" : "projects";
 }
 
 function addError(errors: Map<number, string[]>, row: number, msg: string) {
   errors.set(row, [...(errors.get(row) ?? []), msg]);
 }
 
-export async function checkImport(user: CurrentUser, csvText: string): Promise<ImportCheck> {
-  const kind = importKindFor(user);
+export async function checkImport(user: CurrentUser, csvText: string, requestedKind: ImportKind = "projects"): Promise<ImportCheck> {
+  const kind = importKindFor(user, requestedKind);
   const empty = { kind, totalRows: 0, rowErrors: [], warnings: [], plan: null };
   let rows;
   try {
@@ -52,7 +54,7 @@ export async function checkImport(user: CurrentUser, csvText: string): Promise<I
   const errors = new Map<number, string[]>();
   for (const r of rows) if (r.extraCells) addError(errors, r.row, "This row has more cells than the template's columns. Check for a stray comma.");
 
-  const result = kind === "projects" ? await planProjects(rows, errors) : await planMilestones(user, rows, errors);
+  const result = kind === "projects" ? await planProjects(rows, errors) : await planMilestones(rows, errors);
   const rowErrors = [...errors.entries()].sort((a, b) => a[0] - b[0]).map(([row, messages]) => ({ row, messages }));
   return { kind, totalRows: rows.length, fileError: null, rowErrors, warnings: result.warnings, plan: rowErrors.length ? null : result.plan };
 }
@@ -101,16 +103,16 @@ async function planProjects(rows: { row: number; values: Record<string, string> 
   return { warnings: [] as RowWarning[], plan: { kind: "projects", projects: [...groups.values()] } as ProjectPlan };
 }
 
-async function planMilestones(user: CurrentUser, rows: { row: number; values: Record<string, string> }[], errors: Map<number, string[]>) {
+async function planMilestones(rows: { row: number; values: Record<string, string> }[], errors: Map<number, string[]>) {
   const checked: MilestoneRow[] = [];
   for (const r of rows) {
     const c = checkMilestoneRow(r.row, r.values);
     if ("errors" in c) c.errors.forEach((m) => addError(errors, r.row, m));
     else checked.push(c.ok);
   }
-  // Only the projects assigned to this Operations Manager (A14). Other projects are never named.
+  // Any project that isn't archived (archived projects are read-only, R1).
   const projects = await db.project.findMany({
-    where: { operationsManagerId: user.id, state: { not: "ARCHIVED" } }, // archived projects are read-only (R1)
+    where: { state: { not: "ARCHIVED" } },
     select: { id: true, name: true, startDate: true, endDate: true, milestones: { select: { title: true } } },
   });
   const byName = new Map<string, (typeof projects)[number][]>();
@@ -122,11 +124,11 @@ async function planMilestones(user: CurrentUser, rows: { row: number; values: Re
   for (const r of checked) {
     const matches = byName.get(nameKey(r.projectName)) ?? [];
     if (matches.length === 0) {
-      addError(errors, r.row, `project_name: "${r.projectName}" is not one of your projects.`);
+      addError(errors, r.row, `project_name: "${r.projectName}" doesn't match a project (archived projects are skipped).`);
       continue;
     }
     if (matches.length > 1) {
-      addError(errors, r.row, `project_name: You have more than one project called "${r.projectName}". Add these milestones on the project page instead.`);
+      addError(errors, r.row, `project_name: More than one project is called "${r.projectName}". Add these milestones on the project page instead.`);
       continue;
     }
     const p = matches[0];
@@ -199,6 +201,19 @@ export async function saveImport(user: CurrentUser, plan: ProjectPlan | Mileston
         actorId: user.id, entityType: "Milestone", entityId: m.id, action: "create",
         after: { projectId: m.projectId, title: m.title, plannedDueDate: m.plannedDueDate.toISOString().slice(0, 10), source },
       })),
+    });
+    // Decision ms-5: one alert per project to its Ops Manager, not one per row.
+    const projects = await tx.project.findMany({ where: { id: { in: projectIds } }, select: { id: true, name: true, operationsManagerId: true } });
+    const stamp = new Date().toISOString();
+    await tx.alert.createMany({
+      data: projects.map((p) => {
+        const n = created.filter((m) => m.projectId === p.id).length;
+        return {
+          userId: p.operationsManagerId, type: "MILESTONE_CHANGED" as const, entityType: "Project", entityId: p.id,
+          message: `Partnerships added ${n} milestone${n === 1 ? "" : "s"} to ${p.name} from a CSV import.`,
+          href: "/ops", dedupeKey: `milestone-import:${p.id}:${stamp}`,
+        };
+      }),
     });
     return { kind: "milestones" as const, created: { milestones: created.length } };
   }, { timeout: 20000 });

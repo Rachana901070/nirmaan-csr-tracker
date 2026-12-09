@@ -6,7 +6,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { AccessError, ConflictError, requireProjectWriter, type CurrentUser } from "@/lib/access";
+import { AccessError, ConflictError, requireProgressRecorder, type CurrentUser } from "@/lib/access";
 import { ValidationError } from "@/lib/validation";
 import { writeAudit } from "@/lib/audit";
 import { cleanImage } from "@/lib/evidence/process";
@@ -38,7 +38,7 @@ export async function addEvidence(
     select: { id: true, milestone: { select: { id: true, projectId: true } }, _count: { select: { evidence: true } } },
   });
   if (!update) throw new AccessError(404, "Update not found.");
-  await requireProjectWriter(user, update.milestone.projectId);
+  await requireProgressRecorder(user, update.milestone.projectId);
 
   const caption = captionSchema.safeParse(input.caption);
   const consent = consentSchema.safeParse(input.consent);

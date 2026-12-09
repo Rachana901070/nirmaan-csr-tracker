@@ -1,7 +1,7 @@
 // Update screen for one milestone (plan T8). Only the project's assigned Operations Manager gets here.
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AccessError, ConflictError, requireMilestoneWriter, requirePageUser } from "@/lib/access";
+import { AccessError, ConflictError, requireMilestoneRecorder, requirePageUser } from "@/lib/access";
 import { getMilestoneStatuses } from "@/lib/status";
 import { db } from "@/lib/db";
 import { formatDate, formatDateTime, formatDue } from "@/lib/freshness";
@@ -9,6 +9,7 @@ import { AppShell } from "@/components/shell/app-shell";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatusBadge } from "@/components/status-badge";
 import { UpdateForm } from "@/components/ops/update-form";
+import { PlannedActivities } from "@/components/milestones/planned-activities";
 import { config } from "@/lib/config";
 import { EvidenceGallery } from "@/components/evidence/evidence-gallery";
 
@@ -23,7 +24,7 @@ export default async function MilestoneUpdatePage({ params }: PageProps<"/ops/mi
   // Same check as the API: not found, or not your project -> 404 (don't reveal other projects).
   let projectId: string;
   try {
-    ({ projectId } = await requireMilestoneWriter(user, id));
+    ({ projectId } = await requireMilestoneRecorder(user, id));
   } catch (error) {
     if (error instanceof AccessError || error instanceof ConflictError) notFound(); // ConflictError: archived project (R1)
     throw error;
@@ -82,6 +83,9 @@ export default async function MilestoneUpdatePage({ params }: PageProps<"/ops/mi
             Full history ›
           </Link>
         </section>
+
+        {/* Decisions ms-4, ms-7: the plan set by Partnerships, read-only here; separate from "Activities done" below. */}
+        <PlannedActivities items={milestone.plannedActivities} variant="section" />
 
         <UpdateForm
           milestoneId={milestone.id}

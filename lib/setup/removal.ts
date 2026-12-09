@@ -6,6 +6,7 @@
 import { db } from "@/lib/db";
 import type { CurrentUser } from "@/lib/access";
 import { AccessError, ConflictError } from "@/lib/errors";
+import { alertMilestoneChanged } from "@/lib/alerts";
 import { writeAudit, diff } from "@/lib/audit";
 import { Prisma } from "@/generated/prisma/client";
 import { toDbDate, ValidationError, type DonorCreateInput, type ProjectDonorUpdateInput, type ProjectUpdateInput } from "@/lib/validation";
@@ -85,7 +86,7 @@ export async function deleteProject(user: CurrentUser, projectId: string) {
   });
 }
 
-// --- Milestones (assigned Operations Manager) ---------------------------------------------
+// --- Milestones (Partnerships, decision A14 change) ---------------------------------------------
 
 /** R1: delete only while the milestone has no progress updates. */
 export async function deleteMilestone(user: CurrentUser, milestoneId: string) {
@@ -94,14 +95,15 @@ export async function deleteMilestone(user: CurrentUser, milestoneId: string) {
     if (!m) throw new AccessError(404, "Milestone not found.");
     const n = m._count.progressUpdates;
     if (n > 0) {
-      throw new ConflictError(`"${m.title}" has ${n} progress update${n === 1 ? "" : "s"}, so it can't be deleted. Edit its title or due date instead.`);
+      throw new ConflictError(`"${m.title}" has ${n} progress update${n === 1 ? "" : "s"}, so it can't be deleted. Edit its title, due date or planned activities instead.`);
     }
     await tx.alert.deleteMany({ where: { entityId: milestoneId } });
     await tx.milestone.delete({ where: { id: milestoneId } });
     await writeAudit(tx, {
       actorId: user.id, entityType: "Milestone", entityId: milestoneId, action: "delete",
-      before: { projectId: m.projectId, title: m.title, plannedDueDate: day(m.plannedDueDate), sortOrder: m.sortOrder },
+      before: { projectId: m.projectId, title: m.title, plannedDueDate: day(m.plannedDueDate), sortOrder: m.sortOrder, plannedActivities: m.plannedActivities },
     });
+    await alertMilestoneChanged(tx, { milestoneId, projectId: m.projectId, title: m.title, change: "deleted" });
     return { title: m.title, projectId: m.projectId };
   });
 }

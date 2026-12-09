@@ -12,6 +12,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
 import { StatusBadge } from "@/components/status-badge";
 import { EvidenceGallery } from "@/components/evidence/evidence-gallery";
+import { PlannedActivities } from "@/components/milestones/planned-activities";
 import { StatusFilters } from "@/components/status/status-filters";
 import { FreshnessFlags } from "@/components/freshness-flags";
 import { config } from "@/lib/config";
@@ -212,6 +213,8 @@ function MilestoneRow({ row, now }: { row: MilestoneStatusRow; now: Date }) {
       ) : (
         <p className="text-xs text-muted-foreground">No update yet</p>
       )}
+      {/* Decision ms-6: Partnerships and Leadership see the plan too, folded and read-only. */}
+      <PlannedActivities items={milestone.plannedActivities} variant="folded" />
       <Link href={`/milestones/${milestone.id}/history`} className="inline-flex items-center gap-0.5 py-1 text-xs font-medium text-brand-strong hover:underline">
         History <IconChevronRight size={14} />
       </Link>

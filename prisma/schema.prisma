@@ -50,6 +50,7 @@ enum AlertType {
   MILESTONE_OVERDUE
   MILESTONE_STALE
   DONOR_UPDATE_DUE
+  MILESTONE_CHANGED // decision ms-5: Partnerships added, changed or deleted one of an Ops Manager's milestones
 }
 
 enum AiFeature {
@@ -210,6 +211,9 @@ model Milestone {
   title          String
   sortOrder      Int      @default(0)
   plannedDueDate DateTime @db.Date
+  /// Planned activities (decision ms-7): what Partnerships expect to be done for this milestone. An informational
+  /// list only: no completion ticks, dates or owners. Shown read-only to the Ops Manager and on Project status.
+  plannedActivities String[] @default([])
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
