@@ -1,6 +1,7 @@
 // CSV import (S-4, A3): download the fixed template, upload, preview every row, then import all or nothing.
 // Only Partnerships import (decision ms-2). They pick a template: projects with donor links, or milestones for
 // existing projects. Operations Managers no longer define milestones, so they are sent back to their home.
+import { getHierarchy, selectableHierarchy } from "@/lib/hierarchy/hierarchy";
 import Link from "next/link";
 import { requirePageUser } from "@/lib/access";
 import { AppShell } from "@/components/shell/app-shell";
@@ -65,7 +66,8 @@ export default async function ImportPage({ searchParams }: PageProps<"/import">)
           </a>
         </section>
 
-        <ImportForm key={kind} kind={kind} doneHref={back.href} doneLabel={back.label} />
+        <ImportForm key={kind} kind={kind} doneHref={back.href} doneLabel={back.label}
+          programs={selectableHierarchy(await getHierarchy()).map((v) => ({ vertical: v.name, programs: v.programs.map((p) => ({ id: p.id, name: p.name })) }))} />
       </div>
     </AppShell>
   );

@@ -3,6 +3,7 @@
 // Card grid (19a.2) with milestone progress; cards expand to the existing actions. Create forms open only when asked for.
 import Link from "next/link";
 import { db } from "@/lib/db";
+import { getHierarchy, selectableHierarchy } from "@/lib/hierarchy/hierarchy";
 import { requirePageUser } from "@/lib/access";
 import { PAGE_SIZE, listProjects, parseProjectListParams, projectsHref, hasActiveFilters, type StateFilter } from "@/lib/projects-list";
 import { AppShell } from "@/components/shell/app-shell";
@@ -34,10 +35,11 @@ export default async function ProjectsSetupPage({ searchParams }: PageProps<"/pa
   const user = await requirePageUser("PARTNERSHIPS");
   const sp = await searchParams;
   const params = parseProjectListParams(sp);
-  const [{ rows, total, page, pages, summary }, donors, opsManagers] = await Promise.all([
+  const [{ rows, total, page, pages, summary }, donors, opsManagers, tree] = await Promise.all([
     listProjects(params),
     db.donor.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }),
     db.user.findMany({ where: { role: "OPERATIONS_MANAGER" }, orderBy: { name: "asc" }, select: { id: true, name: true } }),
+    getHierarchy(),
   ]);
   const view = { ...params, page };
   const filtered = hasActiveFilters(params);
@@ -70,7 +72,7 @@ export default async function ProjectsSetupPage({ searchParams }: PageProps<"/pa
 
         <div className="flex flex-wrap items-center gap-2">
           <Reveal label="+ New project" title="New project" variant="primary">
-            <NewProjectForm opsManagers={opsManagers} />
+            <NewProjectForm opsManagers={opsManagers} tree={selectableHierarchy(tree)} />
           </Reveal>
           <Reveal label="+ Add donor" title="Add a donor">
             <NewDonorForm />
@@ -81,7 +83,8 @@ export default async function ProjectsSetupPage({ searchParams }: PageProps<"/pa
           </Link>
         </div>
 
-        <ProjectFilters params={view} donors={donors} opsManagers={opsManagers} />
+        <ProjectFilters params={view} donors={donors} opsManagers={opsManagers}
+          verticals={tree.map((v) => ({ slug: v.slug, name: v.name, programs: v.programs.map((x) => ({ slug: x.slug, name: x.name })) }))} />
 
         <p className={summary.total === 0 ? "sr-only" : "text-sm text-slate-600"} aria-live="polite">
           {total === 0 ? (summary.total === 0 ? "No projects yet." : "No projects match.") : `Showing ${first}–${last} of ${total} project${total === 1 ? "" : "s"}${filtered ? " matching your filters" : ""}.`}
@@ -97,7 +100,7 @@ export default async function ProjectsSetupPage({ searchParams }: PageProps<"/pa
           ) : (
             <EmptyState title="No projects match these filters" icon={<IconSearch size={24} />}
               action={
-                <Link href={projectsHref({ ...view, q: "", state: "current", donor: "", ops: "", page: 1 })} className="text-sm font-medium text-brand-strong underline underline-offset-4">
+                <Link href={projectsHref({ ...view, q: "", vertical: "", program: "", state: "current", donor: "", ops: "", page: 1 })} className="text-sm font-medium text-brand-strong underline underline-offset-4">
                   Clear filters
                 </Link>
               } />
@@ -105,7 +108,7 @@ export default async function ProjectsSetupPage({ searchParams }: PageProps<"/pa
         ) : (
           <ul className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 2xl:grid-cols-3">
             {rows.map((p) => (
-              <ProjectCard key={p.id} p={p} donors={donors} opsManagers={opsManagers} hrefAfter={(done) => projectsHref(view, { done })} />
+              <ProjectCard key={p.id} p={p} donors={donors} opsManagers={opsManagers} tree={tree} hrefAfter={(done) => projectsHref(view, { done })} />
             ))}
           </ul>
         )}

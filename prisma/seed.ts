@@ -15,6 +15,7 @@ config({ quiet: true });
 
 import { hashPassword } from "better-auth/crypto";
 import { db } from "../lib/db";
+import { upsertMasterData } from "../lib/hierarchy/master-data";
 import type { MilestoneStatus } from "../generated/prisma/client";
 
 // ---------- date helpers ----------
@@ -59,6 +60,8 @@ type ProjectSeed = {
   key: string;
   name: string;
   programme: string;
+  /** "vertical-slug/program-slug" (verticals plan, section 5). */
+  program: string;
   location: string;
   startInDays: number;
   endInDays: number;
@@ -86,7 +89,8 @@ const projects: ProjectSeed[] = [
   {
     key: "p1",
     name: "Digital Skills Lab, Pune",
-    programme: "Skilling and livelihoods",
+    programme: "Digital Skills",
+    program: "skill-development/digital-skills",
     location: "Pune, Maharashtra",
     startInDays: -120,
     endInDays: 120,
@@ -111,7 +115,8 @@ const projects: ProjectSeed[] = [
   {
     key: "p2",
     name: "School WASH Upgrade, Nashik",
-    programme: "Water, sanitation and hygiene",
+    programme: "School WASH",
+    program: "water-and-sanitation/school-wash",
     location: "Nashik, Maharashtra",
     startInDays: -90,
     endInDays: 90,
@@ -140,7 +145,8 @@ const projects: ProjectSeed[] = [
   {
     key: "p3",
     name: "Women's Tailoring Cooperative, Hubballi",
-    programme: "Skilling and livelihoods",
+    programme: "Entrepreneurship",
+    program: "women-empowerment/entrepreneurship",
     location: "Dharwad, Karnataka",
     startInDays: -150,
     endInDays: 60,
@@ -163,7 +169,8 @@ const projects: ProjectSeed[] = [
   {
     key: "p4",
     name: "Primary Health Outreach, Sangli",
-    programme: "Health",
+    programme: "Community Health",
+    program: "healthcare/community-health",
     location: "Sangli, Maharashtra",
     startInDays: -60,
     endInDays: 180,
@@ -187,7 +194,8 @@ const projects: ProjectSeed[] = [
   {
     key: "p5",
     name: "Library and Reading Programme, Satara",
-    programme: "Education",
+    programme: "Foundational Literacy",
+    program: "education/foundational-literacy",
     location: "Satara, Maharashtra",
     startInDays: -200,
     endInDays: 30,
@@ -227,6 +235,8 @@ async function reset() {
   await db.milestone.deleteMany();
   await db.projectDonor.deleteMany();
   await db.project.deleteMany();
+  await db.program.deleteMany();
+  await db.vertical.deleteMany();
   await db.donor.deleteMany();
   await db.user.deleteMany(); // also removes their sign-in accounts and sessions (cascade)
   await db.verification.deleteMany();
@@ -257,6 +267,9 @@ async function main() {
     await db.account.create({ data: { userId: user.id, accountId: user.id, providerId: "credential", password: passwordHash } });
   }
 
+  // Verticals and programs (D1: seeded master data).
+  const programIds = await upsertMasterData(db);
+
   const donorIds: Record<string, string> = {};
   for (const [key, d] of Object.entries(donors)) {
     donorIds[key] = (await db.donor.create({ data: d })).id;
@@ -272,6 +285,7 @@ async function main() {
       data: {
         name: p.name,
         programme: p.programme,
+        programId: programIds.get(p.program)!,
         location: p.location,
         startDate: dateIn(p.startInDays),
         endDate: dateIn(p.endInDays),

@@ -7,6 +7,7 @@ loadEnv({ quiet: true });
 
 import { randomUUID } from "node:crypto";
 import { db } from "../lib/db";
+import { anyProgramId } from "./lib/hierarchy";
 import { milestoneCreateSchema, MAX_PLANNED_ACTIVITIES } from "../lib/validation/milestone";
 import { getMilestoneStatuses } from "../lib/status";
 import { sessionCookie } from "./lib/session";
@@ -37,7 +38,7 @@ async function main() {
   const otherOps = await db.user.findFirstOrThrow({ where: { name: "Vikram Iyer (demo)" } });
   const viewer = await db.user.findFirstOrThrow({ where: { role: "VIEWER" } });
   const project = await db.project.create({
-    data: { name: TAG, programme: "Test", location: "Test", startDate: new Date("2026-01-01"), endDate: new Date("2027-12-31"), operationsManagerId: ops.id, state: "ACTIVE" },
+    data: { name: TAG, programme: "Test", programId: await anyProgramId(), location: "Test", startDate: new Date("2026-01-01"), endDate: new Date("2027-12-31"), operationsManagerId: ops.id, state: "ACTIVE" },
   });
   const cookies = new Map<string, string>();
   for (const u of [pa, ops, otherOps, viewer]) cookies.set(u.id, await sessionCookie(base, u.id));

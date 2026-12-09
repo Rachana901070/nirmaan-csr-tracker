@@ -7,10 +7,12 @@ import { Button } from "@/components/ui/button";
 import type { FieldErrors } from "@/lib/validation";
 import { sendJson } from "@/lib/send-json";
 import { FieldError, FormMessage, inputClass } from "./fields";
+import { HierarchySelects } from "@/components/hierarchy/hierarchy-selects";
+import type { VerticalOption } from "@/lib/hierarchy/hierarchy";
 
-type Values = { name: string; programme: string; location: string; startDate: string; endDate: string; operationsManagerId: string; state: string };
+type Values = { name: string; verticalId: string; programId: string; location: string; startDate: string; endDate: string; operationsManagerId: string; state: string };
 
-export function EditProjectForm({ projectId, initial, opsManagers }: { projectId: string; initial: Values; opsManagers: { id: string; name: string }[] }) {
+export function EditProjectForm({ projectId, initial, opsManagers, tree }: { projectId: string; initial: Values; opsManagers: { id: string; name: string }[]; tree: VerticalOption[] }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState(initial);
@@ -22,6 +24,7 @@ export function EditProjectForm({ projectId, initial, opsManagers }: { projectId
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setMsg(null);
+    if (!form.programId) return setErrors({ programId: ["Choose a program."] });
     setBusy(true);
     const { ok, data } = await sendJson(`/api/projects/${projectId}`, "PATCH", form);
     setBusy(false);
@@ -48,12 +51,9 @@ export function EditProjectForm({ projectId, initial, opsManagers }: { projectId
         <input className={inputClass} value={form.name} onChange={set("name")} />
         <FieldError errors={errors} name="name" />
       </label>
+      <HierarchySelects tree={tree} verticalId={form.verticalId} programId={form.programId} errors={errors}
+        onChange={(h) => setForm({ ...form, ...h })} />
       <div className="grid gap-2 sm:grid-cols-2">
-        <label className="block text-xs font-medium">
-          Programme
-          <input className={inputClass} value={form.programme} onChange={set("programme")} />
-          <FieldError errors={errors} name="programme" />
-        </label>
         <label className="block text-xs font-medium">
           Location
           <input className={inputClass} value={form.location} onChange={set("location")} />

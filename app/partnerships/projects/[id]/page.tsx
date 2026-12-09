@@ -11,7 +11,8 @@ import { AppShell } from "@/components/shell/app-shell";
 import { PageHeader } from "@/components/ui/page-header";
 import { Notice } from "@/components/ui/notice";
 import { ProgressBar } from "@/components/ui/progress-bar";
-import { ProgrammeIcon } from "@/components/ui/programme-icon";
+import { VerticalIcon } from "@/components/ui/vertical-icon";
+import { PROGRAM_SELECT, programLabel } from "@/lib/hierarchy/types";
 import { StatusBadge } from "@/components/status-badge";
 import { MilestoneForm } from "@/components/setup/milestone-form";
 import { ConfirmAction } from "@/components/removal/confirm-action";
@@ -28,6 +29,7 @@ export default async function PartnershipsProjectMilestones({ params }: PageProp
     where: { id },
     include: {
       operationsManager: { select: { name: true } },
+      program: PROGRAM_SELECT,
       milestones: {
         orderBy: { sortOrder: "asc" },
         include: {
@@ -47,9 +49,9 @@ export default async function PartnershipsProjectMilestones({ params }: PageProp
       <div className="space-y-5">
         <PageHeader
           back={{ href: "/partnerships/projects", label: "Projects" }}
-          icon={<ProgrammeIcon programme={project.programme} size="md" />}
+          icon={<VerticalIcon vertical={project.program.vertical.slug} size="md" />}
           title={project.name}
-          description={`${project.location} · ${formatDate(project.startDate)} to ${formatDate(project.endDate)} · Operations Manager: ${project.operationsManager.name} · ${PROJECT_STATE_LABELS[project.state]}`}
+          description={`${programLabel(project.program)} · ${project.location} · ${formatDate(project.startDate)} to ${formatDate(project.endDate)} · Operations Manager: ${project.operationsManager.name} · ${PROJECT_STATE_LABELS[project.state]}`}
         />
 
         {readOnly && (

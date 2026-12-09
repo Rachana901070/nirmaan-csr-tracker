@@ -7,10 +7,12 @@ import { Button } from "@/components/ui/button";
 import { fieldErrorsOf, projectCreateSchema, type FieldErrors } from "@/lib/validation";
 import { sendJson } from "@/lib/send-json";
 import { FieldError, FormMessage, inputClass } from "./fields";
+import { HierarchySelects } from "@/components/hierarchy/hierarchy-selects";
+import type { VerticalOption } from "@/lib/hierarchy/hierarchy";
 
-const EMPTY = { name: "", programme: "", location: "", startDate: "", endDate: "", operationsManagerId: "" };
+const EMPTY = { name: "", verticalId: "", programId: "", location: "", startDate: "", endDate: "", operationsManagerId: "" };
 
-export function NewProjectForm({ opsManagers }: { opsManagers: { id: string; name: string }[] }) {
+export function NewProjectForm({ opsManagers, tree }: { opsManagers: { id: string; name: string }[]; tree: VerticalOption[] }) {
   const router = useRouter();
   const [form, setForm] = useState(EMPTY);
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -45,13 +47,10 @@ export function NewProjectForm({ opsManagers }: { opsManagers: { id: string; nam
         <input className={inputClass} value={form.name} onChange={set("name")} />
         <FieldError errors={errors} name="name" />
       </label>
+      <HierarchySelects tree={tree} verticalId={form.verticalId} programId={form.programId} errors={errors}
+        onChange={(h) => setForm({ ...form, ...h })} />
       <div className="grid gap-2 sm:grid-cols-2">
-        <label className="block text-xs font-medium">
-          Programme
-          <input className={inputClass} value={form.programme} onChange={set("programme")} placeholder="e.g. Education" />
-          <FieldError errors={errors} name="programme" />
-        </label>
-        <label className="block text-xs font-medium">
+        <label className="block text-xs font-medium sm:col-span-2">
           Location
           <input className={inputClass} value={form.location} onChange={set("location")} placeholder="District, State" />
           <FieldError errors={errors} name="location" />

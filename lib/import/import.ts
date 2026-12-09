@@ -12,7 +12,7 @@ export type RowWarning = { row: number; message: string };
 
 type ProjectPlan = {
   kind: "projects";
-  projects: { row: number; data: ProjectRow["project"]; operationsManagerId: string; operationsManagerName: string; donors: { row: number; donorId: string; name: string; reportingFrequency: "MONTHLY" | "QUARTERLY"; nextUpdateDue?: string }[] }[];
+  projects: { row: number; data: ProjectRow["project"]; programId: string; programLabel: string; programName: string; operationsManagerId: string; operationsManagerName: string; donors: { row: number; donorId: string; name: string; reportingFrequency: "MONTHLY" | "QUARTERLY"; nextUpdateDue?: string }[] }[];
 };
 type MilestonePlan = {
   kind: "milestones";
@@ -41,12 +41,15 @@ function addError(errors: Map<number, string[]>, row: number, msg: string) {
   errors.set(row, [...(errors.get(row) ?? []), msg]);
 }
 
-export async function checkImport(user: CurrentUser, csvText: string, requestedKind: ImportKind = "projects"): Promise<ImportCheck> {
+/** D7: the program used for project rows that leave vertical and program blank (or for older templates). */
+export type ImportOptions = { fileProgramId?: string | null };
+
+export async function checkImport(user: CurrentUser, csvText: string, requestedKind: ImportKind = "projects", options: ImportOptions = {}): Promise<ImportCheck> {
   const kind = importKindFor(user, requestedKind);
   const empty = { kind, totalRows: 0, rowErrors: [], warnings: [], plan: null };
   let rows;
   try {
-    rows = rowsToObjects(parseCsv(csvText), TEMPLATES[kind].columns);
+    rows = rowsToObjects(parseCsv(csvText), TEMPLATES[kind].columns, TEMPLATES[kind].legacyColumns);
   } catch (error) {
     if (error instanceof CsvFormatError) return { ...empty, fileError: error.message };
     throw error;
@@ -54,23 +57,49 @@ export async function checkImport(user: CurrentUser, csvText: string, requestedK
   const errors = new Map<number, string[]>();
   for (const r of rows) if (r.extraCells) addError(errors, r.row, "This row has more cells than the template's columns. Check for a stray comma.");
 
-  const result = kind === "projects" ? await planProjects(rows, errors) : await planMilestones(rows, errors);
+  const result = kind === "projects" ? await planProjects(rows, errors, options) : await planMilestones(rows, errors);
+  if ("fileError" in result && result.fileError) return { ...empty, totalRows: rows.length, fileError: result.fileError };
   const rowErrors = [...errors.entries()].sort((a, b) => a[0] - b[0]).map(([row, messages]) => ({ row, messages }));
   return { kind, totalRows: rows.length, fileError: null, rowErrors, warnings: result.warnings, plan: rowErrors.length ? null : result.plan };
 }
 
-async function planProjects(rows: { row: number; values: Record<string, string> }[], errors: Map<number, string[]>) {
+async function planProjects(rows: { row: number; values: Record<string, string> }[], errors: Map<number, string[]>, options: ImportOptions) {
   const checked: ProjectRow[] = [];
   for (const r of rows) {
     const c = checkProjectRow(r.row, r.values);
     if ("errors" in c) c.errors.forEach((m) => addError(errors, r.row, m));
     else checked.push(c.ok);
   }
-  const [opsUsers, donors, existing] = await Promise.all([
+  const [opsUsers, donors, existing, programs] = await Promise.all([
     db.user.findMany({ where: { role: "OPERATIONS_MANAGER" }, select: { id: true, name: true } }),
     db.donor.findMany({ select: { id: true, name: true } }),
     db.project.findMany({ select: { name: true } }),
+    db.program.findMany({ include: { vertical: true } }),
   ]);
+  // Hierarchy (D7): only non-archived programs can receive new projects. Never guessed from free text.
+  const usable = programs.filter((p) => p.archivedAt === null && p.vertical.archivedAt === null);
+  const label = (p: (typeof programs)[number]) => `${p.vertical.name} › ${p.name}`;
+  let fileProgram: (typeof programs)[number] | undefined;
+  if (options.fileProgramId) {
+    fileProgram = usable.find((p) => p.id === options.fileProgramId);
+    if (!fileProgram) return { fileError: "The program chosen for this file is not in the list, or is archived. Choose another.", warnings: [] as RowWarning[], plan: null };
+  }
+  const resolveProgram = (r: ProjectRow): (typeof programs)[number] | string => {
+    const v = nameKey(r.verticalName), pr = nameKey(r.programName);
+    if (!v && !pr) return fileProgram ?? "program: Fill in vertical and program, or choose a program for the whole file above.";
+    if (!pr) return "program: Add the program for this vertical.";
+    const vertical = v ? programs.find((p) => nameKey(p.vertical.name) === v)?.vertical : undefined;
+    if (v && !vertical) return `vertical: "${r.verticalName}" is not a vertical in the app.`;
+    const matches = programs.filter((p) => nameKey(p.name) === pr && (!vertical || p.verticalId === vertical.id));
+    if (matches.length === 0) {
+      return vertical && programs.some((p) => nameKey(p.name) === pr)
+        ? `program: "${r.programName}" is not part of ${vertical.name}.`
+        : `program: "${r.programName}" is not a program in the app.`;
+    }
+    if (matches.length > 1) return `program: More than one vertical has "${r.programName}". Fill in the vertical too.`;
+    if (!usable.includes(matches[0])) return `program: ${label(matches[0])} is archived. Choose another program.`;
+    return matches[0];
+  };
   const opsByName = new Map(opsUsers.map((u) => [nameKey(u.name), u]));
   const donorByName = new Map(donors.map((d) => [nameKey(d.name), d]));
   const existingNames = new Set(existing.map((p) => nameKey(p.name)));
@@ -84,13 +113,20 @@ async function planProjects(rows: { row: number; values: Record<string, string> 
     const donor = r.donor ? donorByName.get(nameKey(r.donor.name)) : undefined;
     if (r.donor && !donor) addError(errors, r.row, `donor: "${r.donor.name}" is not a donor in the app. Add the donor first, or fix the spelling.`);
 
+    const program = resolveProgram(r);
+    if (typeof program === "string") addError(errors, r.row, program);
+    const programId = typeof program === "string" ? "" : program.id;
+
     let group = groups.get(key);
     if (!group) {
-      group = { row: r.row, data: r.project, operationsManagerId: ops?.id ?? "", operationsManagerName: ops?.name ?? r.operationsManagerName, donors: [] };
+      group = {
+        row: r.row, data: r.project, programId,
+        programLabel: typeof program === "string" ? "" : label(program), programName: typeof program === "string" ? "" : program.name,
+        operationsManagerId: ops?.id ?? "", operationsManagerName: ops?.name ?? r.operationsManagerName, donors: [] };
       groups.set(key, group);
     } else {
       const a = group.data, b = r.project;
-      const same = a.programme === b.programme && a.location === b.location && a.startDate === b.startDate && a.endDate === b.endDate && nameKey(group.operationsManagerName) === nameKey(r.operationsManagerName);
+      const same = group.programId === programId && a.location === b.location && a.startDate === b.startDate && a.endDate === b.endDate && nameKey(group.operationsManagerName) === nameKey(r.operationsManagerName);
       if (!same) addError(errors, r.row, `Same project_name as row ${group.row} but different project details. Repeat the details exactly to link another donor.`);
       if (!r.donor) addError(errors, r.row, `Repeats the project from row ${group.row} without a donor. Remove this row.`);
     }
@@ -156,7 +192,7 @@ export async function saveImport(user: CurrentUser, plan: ProjectPlan | Mileston
     return db.$transaction(async (tx) => {
       const created = await tx.project.createManyAndReturn({
         data: plan.projects.map((p) => ({
-          name: p.data.name, programme: p.data.programme, location: p.data.location,
+          name: p.data.name, programId: p.programId, programme: p.programName, location: p.data.location,
           startDate: toDbDate(p.data.startDate), endDate: toDbDate(p.data.endDate), state: p.data.state,
           operationsManagerId: p.operationsManagerId,
         })),
@@ -174,7 +210,7 @@ export async function saveImport(user: CurrentUser, plan: ProjectPlan | Mileston
         data: [
           ...plan.projects.map((p) => ({
             actorId: user.id, entityType: "Project", entityId: idByName.get(nameKey(p.data.name))!, action: "create",
-            after: { name: p.data.name, operationsManagerId: p.operationsManagerId, startDate: p.data.startDate, endDate: p.data.endDate, source },
+            after: { name: p.data.name, program: p.programLabel, programId: p.programId, operationsManagerId: p.operationsManagerId, startDate: p.data.startDate, endDate: p.data.endDate, source },
           })),
           ...createdLinks.map((l) => ({
             actorId: user.id, entityType: "ProjectDonor", entityId: l.id, action: "create",

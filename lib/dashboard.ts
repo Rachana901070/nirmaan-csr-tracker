@@ -8,6 +8,7 @@
 //   Needs attention  otherwise, any milestone is At risk, or has had no update in 14+ days (stale, A7)
 //   On track         otherwise
 // To change the rule, edit projectHealth() only.
+import { PROGRAM_SELECT, type ProgramRef } from "@/lib/hierarchy/types";
 import { db } from "@/lib/db";
 import type { MilestoneStatus } from "@/generated/prisma/enums";
 import { config } from "@/lib/config";
@@ -38,13 +39,13 @@ export const HEALTH_LABELS: Record<Health, string> = {
 
 type Update = { status: MilestoneStatus; recordedAt: Date };
 type MilestoneData = { id: string; title: string; plannedDueDate: Date; createdAt: Date; updates: Update[] /* newest first */ };
-export type ProjectData = { id: string; name: string; programme: string; location: string; operationsManagerName: string; milestones: MilestoneData[] };
+export type ProjectData = { id: string; name: string; program: ProgramRef; location: string; operationsManagerName: string; milestones: MilestoneData[] };
 
 export type MilestoneState = { id: string; title: string; status: MilestoneStatus | null; overdue: boolean; stale: boolean };
 export type ProjectHealth = {
   id: string;
   name: string;
-  programme: string;
+  program: ProgramRef;
   location: string;
   operationsManagerName: string;
   health: Health;
@@ -113,7 +114,7 @@ export function snapshot(projects: ProjectData[], at: Date): Snapshot {
     const { health, reasons } = projectHealth(states);
     healthCounts[health]++;
     return {
-      id: p.id, name: p.name, programme: p.programme, location: p.location, operationsManagerName: p.operationsManagerName,
+      id: p.id, name: p.name, program: p.program, location: p.location, operationsManagerName: p.operationsManagerName,
       health, reasons, completed: done, total: states.length,
       atRisk: states.filter((s) => s.status === "AT_RISK" || s.status === "DELAYED").length,
     };
@@ -135,13 +136,16 @@ export function weeklyUpdates(projects: ProjectData[], at: Date): { start: Date;
   });
 }
 
-export async function loadDashboardData(): Promise<ProjectData[]> {
+/** Dashboard filters (verticals plan, D6): ids already resolved from URL slugs. */
+export type DashboardFilter = { verticalId?: string; programId?: string };
+
+export async function loadDashboardData(filter: DashboardFilter = {}): Promise<ProjectData[]> {
   // Active projects only; every update (they're small, append-only rows) so any past date can be replayed.
   const projects = await db.project.findMany({
-    where: { state: "ACTIVE" },
+    where: { state: "ACTIVE", ...(filter.programId ? { programId: filter.programId } : filter.verticalId ? { program: { verticalId: filter.verticalId } } : {}) },
     orderBy: { name: "asc" },
     select: {
-      id: true, name: true, programme: true, location: true,
+      id: true, name: true, program: PROGRAM_SELECT, location: true,
       operationsManager: { select: { name: true } },
       milestones: {
         orderBy: { sortOrder: "asc" },
@@ -153,14 +157,37 @@ export async function loadDashboardData(): Promise<ProjectData[]> {
     },
   });
   return projects.map((p) => ({
-    id: p.id, name: p.name, programme: p.programme, location: p.location, operationsManagerName: p.operationsManager.name,
+    id: p.id, name: p.name, program: p.program, location: p.location, operationsManagerName: p.operationsManager.name,
     milestones: p.milestones.map((m) => ({ id: m.id, title: m.title, plannedDueDate: m.plannedDueDate, createdAt: m.createdAt, updates: m.progressUpdates })),
   }));
 }
 
-export async function getDashboard(now: Date = new Date()) {
-  const data = await loadDashboardData();
+export async function getDashboard(now: Date = new Date(), filter: DashboardFilter = {}) {
+  const data = await loadDashboardData(filter);
   const current = snapshot(data, now);
   const previous = snapshot(data, new Date(now.getTime() - TREND_DAYS * DAY));
   return { current, previous, weeks: weeklyUpdates(data, now) };
+}
+
+/**
+ * "By vertical" table (decision D6): one row per vertical, or per program once a vertical is chosen.
+ * Built from the same snapshot rows as the rest of the dashboard, so the numbers always agree.
+ */
+export type GroupRow = { key: string; slug: string; name: string; projects: number; completed: number; total: number; progress: number | null; needAttention: number };
+
+export function groupProjects(rows: ProjectHealth[], by: "vertical" | "program"): GroupRow[] {
+  const map = new Map<string, GroupRow>();
+  for (const r of rows) {
+    const g = by === "vertical" ? r.program.vertical : r.program;
+    const key = by === "vertical" ? g.slug : `${r.program.vertical.slug}/${g.slug}`;
+    const row = map.get(key) ?? { key, slug: g.slug, name: g.name, projects: 0, completed: 0, total: 0, progress: null, needAttention: 0 };
+    row.projects++;
+    row.completed += r.completed;
+    row.total += r.total;
+    if (r.health !== "ON_TRACK" && r.health !== "NO_MILESTONES") row.needAttention++;
+    map.set(key, row);
+  }
+  return [...map.values()]
+    .map((g) => ({ ...g, progress: progressPercent(g.completed, g.total) }))
+    .sort((a, b) => b.needAttention - a.needAttention || a.name.localeCompare(b.name));
 }

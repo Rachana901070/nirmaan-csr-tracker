@@ -1,4 +1,4 @@
-// One project on the Projects page (Task 18c, card design 19a.2): programme icon, status, location,
+// One project on the Projects page (Task 18c, card design 19a.2): vertical icon and vertical › program line, status, location,
 // milestone progress (calculated from completed milestones), first donor and Ops Manager. The "…" button
 // opens the actions from Task 12 and Task 18b (donor links, edit, delete or archive or restore).
 import { dbDateKey, formatDate } from "@/lib/freshness";
@@ -8,7 +8,9 @@ import { LinkDonorForm } from "@/components/setup/link-donor-form";
 import { EditProjectForm } from "@/components/setup/edit-project-form";
 import { DonorLinkRow } from "@/components/setup/donor-link-row";
 import { ConfirmAction } from "@/components/removal/confirm-action";
-import { ProgrammeIcon } from "@/components/ui/programme-icon";
+import { VerticalIcon } from "@/components/ui/vertical-icon";
+import { HierarchyLabel } from "@/components/hierarchy/hierarchy-label";
+import { selectableHierarchy, type VerticalOption } from "@/lib/hierarchy/hierarchy";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { Avatar } from "@/components/ui/avatar";
 import Link from "next/link";
@@ -27,10 +29,11 @@ type Props = {
   p: ProjectListRow;
   donors: { id: string; name: string }[];
   opsManagers: { id: string; name: string }[];
+  tree: VerticalOption[];
   hrefAfter: (done: string) => string; // keeps the current filters after a delete, archive or restore
 };
 
-export function ProjectCard({ p, donors, opsManagers, hrefAfter }: Props) {
+export function ProjectCard({ p, donors, opsManagers, tree, hrefAfter }: Props) {
   const linked = new Set(p.donors.map((d) => d.donor.id));
   const archived = p.state === "ARCHIVED";
   const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
@@ -38,19 +41,20 @@ export function ProjectCard({ p, donors, opsManagers, hrefAfter }: Props) {
     <li className="group/card flex min-w-0 flex-col rounded-2xl border border-slate-200/70 bg-white shadow-card transition duration-200 hover:-translate-y-0.5 hover:shadow-card-hover">
       <div className="flex-1 space-y-5 p-4 sm:p-5">
         <div className="flex items-start gap-3 sm:gap-4">
-          <span className="sm:hidden"><ProgrammeIcon programme={p.programme} size="md" /></span>
-          <span className="hidden sm:block"><ProgrammeIcon programme={p.programme} size="lg" /></span>
+          <span className="sm:hidden"><VerticalIcon vertical={p.program.vertical.slug} size="md" /></span>
+          <span className="hidden sm:block"><VerticalIcon vertical={p.program.vertical.slug} size="lg" /></span>
           <div className="min-w-0 flex-1">
             <div className="flex flex-col-reverse items-start gap-1.5 sm:flex-row sm:justify-between sm:gap-2">
               <h2 className="min-w-0 text-[17px] font-semibold leading-snug text-slate-900 break-words">{p.name}</h2>
               <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${STATE_STYLE[p.state]}`}>{PROJECT_STATE_LABELS[p.state]}</span>
             </div>
+            <HierarchyLabel program={p.program} className="mt-1 block text-xs font-medium text-slate-600" />
             <p className="mt-1.5 flex items-center gap-1.5 text-[13px] text-slate-600">
               <IconMapPin size={15} className="shrink-0 text-brand" />
               <span className="truncate">{p.location}</span>
             </p>
             <p className="mt-0.5 text-xs text-slate-500">
-              {p.programme} · ends {formatDate(p.endDate)}
+              Ends {formatDate(p.endDate)}
             </p>
           </div>
         </div>
@@ -121,8 +125,8 @@ export function ProjectCard({ p, donors, opsManagers, hrefAfter }: Props) {
                 doneHref={hrefAfter("project-restored")} />
             ) : (
               <>
-                <EditProjectForm projectId={p.id} opsManagers={opsManagers}
-                  initial={{ name: p.name, programme: p.programme, location: p.location, startDate: dbDateKey(p.startDate),
+                <EditProjectForm projectId={p.id} opsManagers={opsManagers} tree={selectableHierarchy(tree, p.programId)}
+                  initial={{ name: p.name, verticalId: tree.find((v) => v.programs.some((x) => x.id === p.programId))?.id ?? "", programId: p.programId, location: p.location, startDate: dbDateKey(p.startDate),
                     endDate: dbDateKey(p.endDate), operationsManagerId: p.operationsManagerId, state: p.state }} />
                 {p.updateCount === 0 ? (
                   <ConfirmAction label="Delete project" question={`Delete project "${p.name}"?`}

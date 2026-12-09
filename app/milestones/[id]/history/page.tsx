@@ -7,6 +7,7 @@ import { getMilestoneHistory, type HistoryEvent } from "@/lib/history";
 import { formatDate, formatDateTime } from "@/lib/freshness";
 import { AppShell } from "@/components/shell/app-shell";
 import { PageHeader } from "@/components/ui/page-header";
+import { programLabel } from "@/lib/hierarchy/types";
 import { EmptyState } from "@/components/ui/empty-state";
 import { StatusBadge } from "@/components/status-badge";
 import { EvidenceGallery } from "@/components/evidence/evidence-gallery";
@@ -40,7 +41,7 @@ export default async function MilestoneHistoryPage({ params }: PageProps<"/miles
       <div className="space-y-5">
         <PageHeader
           back={back}
-          eyebrow={`${milestone.project.name} · ${milestone.project.location}`}
+          eyebrow={`${programLabel(milestone.project.program)} › ${milestone.project.name} · ${milestone.project.location}`}
           title={`History: ${milestone.title}`}
           description={
             <>

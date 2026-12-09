@@ -1,26 +1,25 @@
 // Status view (plan T9, workflow W4) for Partnerships and Leadership: the latest status of every
-// milestone, with when and by whom it was recorded. Filters: donor and project.
-import { Suspense } from "react";
+// milestone, with when and by whom it was recorded. Filters: vertical, program, donor and project (verticals plan,
+// section 8); projects are compact accordions, most attention first (section 9).
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { requirePageUser } from "@/lib/access";
-import { getMilestoneStatuses, summarise, type MilestoneStatusRow } from "@/lib/status";
-import { formatDate, formatDateTime, formatDue, formatRelative } from "@/lib/freshness";
+import { getMilestoneStatuses, needsAttention, summarise, type MilestoneStatusRow } from "@/lib/status";
+import { getHierarchy, resolveHierarchyFilter } from "@/lib/hierarchy/hierarchy";
+import { PROGRAM_SELECT } from "@/lib/hierarchy/types";
+import { formatRelative } from "@/lib/freshness";
 import { STATUS_LABELS } from "@/lib/validation/common";
 import { AppShell } from "@/components/shell/app-shell";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
 import { StatusBadge } from "@/components/status-badge";
-import { EvidenceGallery } from "@/components/evidence/evidence-gallery";
-import { PlannedActivities } from "@/components/milestones/planned-activities";
 import { StatusFilters } from "@/components/status/status-filters";
-import { FreshnessFlags } from "@/components/freshness-flags";
+import { ProjectAccordion } from "@/components/status/project-accordion";
+import { ExpandAll } from "@/components/status/expand-all";
 import { config } from "@/lib/config";
 import { SummaryHero, SummaryTile, type TileTone } from "@/components/ui/summary-tile";
-import { ProgressBar } from "@/components/ui/progress-bar";
-import { ProgrammeIcon } from "@/components/ui/programme-icon";
 import {
-  IconActivity, IconAlertCircle, IconAlertTriangle, IconCalendar, IconCheckCircle, IconChevronRight, IconClock, IconHelp, IconZap,
+  IconActivity, IconAlertCircle, IconAlertTriangle, IconCalendar, IconCheckCircle, IconClock, IconHelp, IconZap,
 } from "@/components/ui/icons";
 
 export const metadata = { title: "Project status" };
@@ -30,19 +29,32 @@ export const dynamic = "force-dynamic";
 export default async function StatusPage({ searchParams }: PageProps<"/status">) {
   const user = await requirePageUser("PARTNERSHIPS", "VIEWER");
   const sp = await searchParams;
-  const projectId = typeof sp.project === "string" ? sp.project : undefined;
-  const donorId = typeof sp.donor === "string" ? sp.donor : undefined;
+  const one = (v: string | string[] | undefined) => (typeof v === "string" ? v.slice(0, 80) : "");
   const now = new Date();
 
-  const [rows, projects, donors] = await Promise.all([
-    getMilestoneStatuses({ projectId, donorId }, now),
+  const [tree, projects, donors] = await Promise.all([
+    getHierarchy(),
     db.project.findMany({
       where: { state: "ACTIVE" },
       orderBy: { name: "asc" },
-      select: { id: true, name: true, donors: { select: { donor: { select: { name: true } } } } },
+      select: { id: true, name: true, program: PROGRAM_SELECT, donors: { select: { donor: { select: { id: true, name: true } } } } },
     }),
     db.donor.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }),
   ]);
+
+  // Section 8: URL values are slugs (vertical, program) and ids (donor, project). Unknown or contradictory
+  // values are dropped, never guessed, and a short note says so.
+  const h = resolveHierarchyFilter(tree, one(sp.vertical) || undefined, one(sp.program) || undefined);
+  const donorId = donors.some((d) => d.id === one(sp.donor)) ? one(sp.donor) : "";
+  const projectId = projects.some((p) => p.id === one(sp.project)) ? one(sp.project) : "";
+  const ignored = h.ignored || (!!one(sp.donor) && !donorId) || (!!one(sp.project) && !projectId);
+  const values = { vertical: h.vertical?.slug ?? "", program: h.program?.slug ?? "", donor: donorId, project: projectId };
+  const filtered = Object.values(values).some(Boolean);
+
+  const rows = await getMilestoneStatuses(
+    { projectId: projectId || undefined, donorId: donorId || undefined, verticalId: h.vertical?.id, programId: h.program?.id },
+    now,
+  );
 
   const summary = summarise(rows);
   const donorsByProject = new Map(projects.map((p) => [p.id, p.donors.map((d) => d.donor.name)]));
@@ -53,6 +65,12 @@ export default async function StatusPage({ searchParams }: PageProps<"/status">)
 
   const groups = new Map<string, MilestoneStatusRow[]>();
   for (const r of rows) groups.set(r.project.id, [...(groups.get(r.project.id) ?? []), r]);
+  // Section 9: most attention first, then by name.
+  const ordered = [...groups.values()].sort(
+    (a, b) => b.filter(needsAttention).length - a.filter(needsAttention).length || a[0].project.name.localeCompare(b[0].project.name),
+  );
+  const scope = [h.program ? `${h.vertical!.name} › ${h.program.name}` : h.vertical?.name, donors.find((d) => d.id === donorId)?.name,
+    projects.find((p) => p.id === projectId)?.name].filter(Boolean).join(" · ");
 
   return (
     <AppShell user={user} width="wide">
@@ -63,9 +81,20 @@ export default async function StatusPage({ searchParams }: PageProps<"/status">)
           description="Straight from Operations Managers' updates. Every status shows when and by whom it was recorded."
         />
 
-        <Suspense>
-          <StatusFilters projects={projects.map(({ id, name }) => ({ id, name }))} donors={donors} />
-        </Suspense>
+        <StatusFilters
+          values={values}
+          count={groups.size}
+          donors={donors}
+          verticals={tree.map((v) => ({ slug: v.slug, name: v.name, programs: v.programs.map((p) => ({ slug: p.slug, name: p.name })) }))}
+          projects={projects.map((p) => ({ id: p.id, name: p.name, verticalSlug: p.program.vertical.slug, programSlug: p.program.slug, donorIds: p.donors.map((d) => d.donor.id) }))}
+        />
+        {(filtered || ignored) && (
+          <p className="-mt-2 text-xs text-slate-500" aria-live="polite">
+            {/* Decision D5: the summary and latest updates follow the filters; this says so. */}
+            {filtered && <>Showing: <span className="font-medium text-slate-700">{scope}</span>. Summary and latest updates count these projects only.</>}
+            {ignored && <span className="ml-1 text-amber-800">Some filters in the link weren&apos;t recognised and were ignored.</span>}
+          </p>
+        )}
 
         <SummaryBar summary={summary} />
 
@@ -89,13 +118,13 @@ export default async function StatusPage({ searchParams }: PageProps<"/status">)
           </section>
         )}
 
-        {rows.length === 0 &&
-          (projectId || donorId ? (
+        {rows.length === 0 ? (
+          filtered ? (
             <EmptyState
-              title="No milestones match these filters"
-              action={<Link href="/status" className="text-sm font-medium text-brand-strong underline underline-offset-4">Clear filters</Link>}
+              title="No projects match these filters"
+              action={<Link href="/status" className="text-sm font-medium text-brand-strong underline underline-offset-4">Reset filters</Link>}
             >
-              This donor may not fund that project, or the project has no milestones yet.
+              Try another vertical or program, or clear the donor filter. Projects with no milestones yet don&apos;t appear here.
             </EmptyState>
           ) : (
             <EmptyState
@@ -109,40 +138,27 @@ export default async function StatusPage({ searchParams }: PageProps<"/status">)
               }
             >
               {projects.length === 0
-                ? "Partnerships sets up projects; each project's Operations Manager then adds milestones and records progress. Statuses appear here as soon as they're recorded."
-                : "Each project's Operations Manager adds its milestones. Statuses appear here as soon as they're recorded."}
+                ? "Partnerships sets up projects and their milestones; each project's Operations Manager then records progress. Statuses appear here as soon as they're recorded."
+                : "Partnerships adds each project's milestones. Statuses appear here as soon as they're recorded."}
             </EmptyState>
-          ))}
-
-        {[...groups.values()].map((items) => {
-          const p = items[0].project;
-          return (
-            <section key={p.id} className="overflow-hidden rounded-2xl border border-slate-200/70 bg-white shadow-card" aria-label={p.name}>
-              <div className="grid gap-4 border-b border-slate-100 bg-gradient-to-r from-brand-soft/40 to-white px-4 py-4 md:grid-cols-[minmax(0,1fr)_16rem] md:items-center">
-                <div className="flex min-w-0 items-start gap-3">
-                  <ProgrammeIcon programme={p.programme} />
-                  <div className="min-w-0">
-                    <h2 className="font-semibold text-slate-900">{p.name}</h2>
-                    <p className="text-xs text-slate-600">
-                      {p.programme} · {p.location} · Operations Manager: {p.operationsManagerName}
-                    </p>
-                    <p className="text-xs text-slate-600">Donors: {(donorsByProject.get(p.id) ?? []).join(", ") || "none linked"}</p>
-                  </div>
-                </div>
-                <ProgressBar
-                  completed={items.filter((r) => r.latest?.status === "COMPLETED").length}
-                  total={items.length}
-                  atRisk={items.filter((r) => r.latest?.status === "AT_RISK" || r.latest?.status === "DELAYED").length}
-                />
-              </div>
-              <ul className="divide-y">
-                {items.map((r) => (
-                  <MilestoneRow key={r.milestone.id} row={r} now={now} />
-                ))}
-              </ul>
-            </section>
-          );
-        })}
+          )
+        ) : (
+          <section aria-labelledby="projects-title" className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 id="projects-title" className="text-sm font-semibold text-slate-900">
+                {groups.size} project{groups.size === 1 ? "" : "s"}
+                <span className="font-normal text-slate-500"> · most attention first</span>
+              </h2>
+              {groups.size > 1 && <ExpandAll target="status-projects" />}
+            </div>
+            <div id="status-projects" className="overflow-hidden rounded-2xl border border-slate-200/70 bg-white shadow-card">
+              {ordered.map((items) => (
+                <ProjectAccordion key={items[0].project.id} rows={items} donors={donorsByProject.get(items[0].project.id) ?? []} now={now}
+                  defaultOpen={groups.size === 1} />
+              ))}
+            </div>
+          </section>
+        )}
       </div>
     </AppShell>
   );
@@ -178,46 +194,5 @@ function SummaryBar({ summary }: { summary: ReturnType<typeof summarise> }) {
         ))}
       </dl>
     </section>
-  );
-}
-
-function MilestoneRow({ row, now }: { row: MilestoneStatusRow; now: Date }) {
-  const { milestone, latest, freshness } = row;
-  const completed = latest?.status === "COMPLETED";
-  return (
-    <li className={`space-y-1 px-4 py-3.5 transition-colors hover:bg-slate-50/60 ${freshness.isOverdue ? "border-l-4 border-l-red-600" : freshness.isStale ? "border-l-4 border-l-orange-400" : ""}`}>
-      <div className="flex items-start justify-between gap-3">
-        <p className="min-w-0 font-medium break-words">{milestone.title}</p>
-        <StatusBadge status={latest?.status ?? null} />
-      </div>
-      <FreshnessFlags freshness={freshness} />
-      <p className={`text-xs ${freshness.isOverdue ? "font-medium text-red-700" : "text-slate-600"}`}>
-        Planned {formatDate(milestone.plannedDueDate)}
-        {!completed && ` · ${formatDue(freshness)}`}
-        {latest?.expectedCompletionDate && ` · expected ${formatDate(latest.expectedCompletionDate)}`}
-      </p>
-      {latest ? (
-        <>
-          <p className="text-sm text-slate-800 break-words">{latest.note}</p>
-          <p className="text-xs text-muted-foreground">
-            {formatDateTime(latest.recordedAt)} ({formatRelative(latest.recordedAt, now)}) · {latest.recordedByName}
-            {latest.isCorrection ? " · correction" : ""}
-          </p>
-          {/* Status view is for Partnerships and Leadership, who may both see photos (19e-1). */}
-          {latest.evidence.length > 0 && (
-            <div className="pt-1">
-              <EvidenceGallery items={latest.evidence} />
-            </div>
-          )}
-        </>
-      ) : (
-        <p className="text-xs text-muted-foreground">No update yet</p>
-      )}
-      {/* Decision ms-6: Partnerships and Leadership see the plan too, folded and read-only. */}
-      <PlannedActivities items={milestone.plannedActivities} variant="folded" />
-      <Link href={`/milestones/${milestone.id}/history`} className="inline-flex items-center gap-0.5 py-1 text-xs font-medium text-brand-strong hover:underline">
-        History <IconChevronRight size={14} />
-      </Link>
-    </li>
   );
 }

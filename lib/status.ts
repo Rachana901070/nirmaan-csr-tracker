@@ -3,6 +3,7 @@
 import { db } from "@/lib/db";
 import type { MilestoneStatus, Prisma } from "@/generated/prisma/client";
 import { getFreshness, type Freshness } from "@/lib/freshness";
+import { PROGRAM_SELECT, type ProgramRef } from "@/lib/hierarchy/types";
 
 export type MilestoneStatusFilter = {
   projectId?: string;
@@ -10,6 +11,9 @@ export type MilestoneStatusFilter = {
   donorId?: string;
   /** Only milestones of projects assigned to this Operations Manager. */
   operationsManagerId?: string;
+  /** Hierarchy filters (verticals plan, section 8): ids, already resolved from URL slugs. */
+  verticalId?: string;
+  programId?: string;
   /** Leave out projects that are on hold or completed. Default true. */
   activeProjectsOnly?: boolean;
 };
@@ -17,7 +21,7 @@ export type MilestoneStatusFilter = {
 export type MilestoneStatusRow = {
   /** plannedActivities: set by Partnerships (ms-7); read-only for everyone else. */
   milestone: { id: string; title: string; sortOrder: number; plannedDueDate: Date; plannedActivities: string[] };
-  project: { id: string; name: string; programme: string; location: string; operationsManagerName: string };
+  project: { id: string; name: string; program: ProgramRef; location: string; operationsManagerName: string };
   latest: {
     id: string;
     status: MilestoneStatus;
@@ -41,6 +45,7 @@ export async function getMilestoneStatuses(
     ...(filter.projectId ? { id: filter.projectId } : {}),
     ...(filter.operationsManagerId ? { operationsManagerId: filter.operationsManagerId } : {}),
     ...(filter.donorId ? { donors: { some: { donorId: filter.donorId } } } : {}),
+    ...(filter.programId ? { programId: filter.programId } : filter.verticalId ? { program: { verticalId: filter.verticalId } } : {}),
     ...(filter.activeProjectsOnly === false ? {} : { state: "ACTIVE" }),
   };
 
@@ -54,7 +59,7 @@ export async function getMilestoneStatuses(
       plannedDueDate: true,
       plannedActivities: true,
       project: {
-        select: { id: true, name: true, programme: true, location: true, operationsManager: { select: { name: true } } },
+        select: { id: true, name: true, program: PROGRAM_SELECT, location: true, operationsManager: { select: { name: true } } },
       },
       // Newest entry only; uses the (milestoneId, recordedAt desc) index.
       progressUpdates: {
@@ -95,7 +100,7 @@ export async function getMilestoneStatuses(
       project: {
         id: m.project.id,
         name: m.project.name,
-        programme: m.project.programme,
+        program: m.project.program,
         location: m.project.location,
         operationsManagerName: m.project.operationsManager.name,
       },

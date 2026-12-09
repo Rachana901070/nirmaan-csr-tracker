@@ -1,12 +1,14 @@
 // One project on My milestones (redesign, layout A): a fold-out card using the browser's own <details>,
 // so it needs no JavaScript and works with the keyboard and screen readers.
-// Header: programme icon, name, how many need attention, "X of Y done" with a thin bar, and the next due milestone.
+// Header: vertical icon, name, a subtle vertical › program line (verticals plan), how many need attention, "X of Y done" with a thin bar, and the next due milestone.
 // Inside: open milestones ("Coming up") in Ops order and completed ones folded. Milestones are defined by
 // Partnerships (decision A14 change), so there is no add or edit link here.
 import { needsAttention, type MilestoneStatusRow } from "@/lib/status";
 import { formatDue } from "@/lib/freshness";
 import { progressPercent } from "@/lib/progress";
-import { ProgrammeIcon } from "@/components/ui/programme-icon";
+import { VerticalIcon } from "@/components/ui/vertical-icon";
+import { HierarchyLabel } from "@/components/hierarchy/hierarchy-label";
+import type { ProgramRef } from "@/lib/hierarchy/types";
 import { MilestoneRow } from "@/components/ops/milestone-row";
 import { IconCheckCircle, IconChevronDown } from "@/components/ui/icons";
 
@@ -16,7 +18,7 @@ export function ProjectGroup({
   now,
   defaultOpen = false,
 }: {
-  project: { id: string; name: string; programme: string };
+  project: { id: string; name: string; program: ProgramRef };
   /** This project's milestones, already in Ops order (sortForOpsHome). */
   rows: MilestoneStatusRow[];
   now: Date;
@@ -31,7 +33,7 @@ export function ProjectGroup({
   return (
     <details open={defaultOpen} className="group overflow-hidden rounded-2xl border border-slate-200/70 bg-white shadow-card">
       <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 transition-colors hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
-        <ProgrammeIcon programme={project.programme} size="sm" />
+        <VerticalIcon vertical={project.program.vertical.slug} size="sm" />
         <div className="min-w-0 flex-1">
           <div className="flex flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-2">
             <h3 className="min-w-0 max-w-full truncate text-sm font-semibold text-slate-900">{project.name}</h3>
@@ -41,6 +43,7 @@ export function ProjectGroup({
               </span>
             )}
           </div>
+          <HierarchyLabel program={project.program} className="mt-0.5 block truncate text-[11px] text-slate-500" />
           <div className="mt-1 flex items-center gap-2 text-xs text-slate-600">
             {pct === null ? (
               <span>No milestones yet</span>

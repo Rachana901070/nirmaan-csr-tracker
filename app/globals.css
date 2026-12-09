@@ -180,3 +180,9 @@ select:not([multiple]):not([size]) {
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
 }
 /* ===== End Nirmaan design tokens ===== */
+
+/* Project status accordions (verticals plan, section 9): the opened body fades in. Off with reduced motion (motion-safe:). */
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}

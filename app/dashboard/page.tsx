@@ -3,13 +3,15 @@
 // with 30 days ago. Project health uses the provisional rule 19d-1, labelled as such on the page.
 import Link from "next/link";
 import { requirePageUser } from "@/lib/access";
-import { FORMULAS, getDashboard, TREND_DAYS } from "@/lib/dashboard";
+import { FORMULAS, getDashboard, groupProjects, TREND_DAYS } from "@/lib/dashboard";
+import { getHierarchy, resolveHierarchyFilter } from "@/lib/hierarchy/hierarchy";
+import { DashboardFilters } from "@/components/dashboard/dashboard-filters";
 import { config } from "@/lib/config";
 import { AppShell } from "@/components/shell/app-shell";
 import { PageHeader } from "@/components/ui/page-header";
 import { Notice } from "@/components/ui/notice";
 import { EmptyState } from "@/components/ui/empty-state";
-import { HealthBar, KpiTile, ProjectHealthList, WeeklyActivity } from "@/components/dashboard/dashboard-parts";
+import { GroupTable, HealthBar, KpiTile, ProjectHealthList, WeeklyActivity } from "@/components/dashboard/dashboard-parts";
 import { IconActivity, IconCalendar, IconCheckCircle, IconClock, IconGauge, IconPercent } from "@/components/ui/icons";
 
 export const metadata = { title: "Dashboard" };
@@ -20,9 +22,19 @@ const card = "rounded-2xl border border-slate-200/70 bg-white p-5 shadow-card";
 const show = (n: number | null, unit = "%") => (n === null ? "–" : `${n}${unit}`);
 const diff = (a: number | null, b: number | null) => (a === null || b === null ? null : a - b);
 
-export default async function DashboardPage() {
+export default async function DashboardPage({ searchParams }: PageProps<"/dashboard">) {
   const user = await requirePageUser("VIEWER", "PARTNERSHIPS");
-  const { current: c, previous: p, weeks } = await getDashboard();
+  const sp = await searchParams;
+  const one = (v: string | string[] | undefined) => (typeof v === "string" ? v.slice(0, 80) : undefined);
+  const tree = await getHierarchy();
+  // D6: Vertical and Program filters (slugs in the URL; unknown values are ignored, never guessed).
+  const h = resolveHierarchyFilter(tree, one(sp.vertical), one(sp.program));
+  const filtered = !!h.vertical;
+  const { current: c, previous: p, weeks } = await getDashboard(new Date(), { verticalId: h.vertical?.id, programId: h.program?.id });
+  // "By vertical" table; once a vertical is chosen it breaks down by program instead.
+  const groupBy = h.vertical ? "program" : "vertical";
+  const groups = groupProjects(c.projects, groupBy);
+  const scope = h.program ? `${h.vertical!.name} › ${h.program.name}` : h.vertical?.name;
   const activeWithMilestones = c.projects.length - c.healthCounts.NO_MILESTONES;
 
   return (
@@ -38,7 +50,21 @@ export default async function DashboardPage() {
           }
         />
 
-        {c.total === 0 ? (
+        <DashboardFilters vertical={h.vertical?.slug ?? ""} program={h.program?.slug ?? ""}
+          verticals={tree.map((v) => ({ slug: v.slug, name: v.name, programs: v.programs.map((x) => ({ slug: x.slug, name: x.name })) }))} />
+        {(filtered || h.ignored) && (
+          <p className="-mt-2 text-xs text-slate-500" aria-live="polite">
+            {filtered && <>Showing: <span className="font-medium text-slate-700">{scope}</span>. Every figure below counts these projects only.</>}
+            {h.ignored && <span className="ml-1 text-amber-800">Some filters in the link weren&apos;t recognised and were ignored.</span>}
+          </p>
+        )}
+
+        {c.total === 0 && filtered ? (
+          <EmptyState icon={<IconGauge size={24} />} title="No active projects with milestones here"
+            action={<Link href="/dashboard" className="text-sm font-medium text-brand-strong underline underline-offset-4">Reset filters</Link>}>
+            Try another vertical or program.
+          </EmptyState>
+        ) : c.total === 0 ? (
           <EmptyState
             icon={<IconGauge size={24} />}
             title={c.projects.length === 0 ? "No active projects yet" : "No milestones yet"}
@@ -109,13 +135,26 @@ export default async function DashboardPage() {
           </section>
         </div>
 
+        {!h.program && groups.length > 0 && (
+          <section aria-labelledby="groups-title" className={card}>
+            <div className="mb-3">
+              <h2 id="groups-title" className="font-semibold text-slate-900">{groupBy === "vertical" ? "By vertical" : `${h.vertical!.name} by program`}</h2>
+              <p className="text-sm text-slate-600">
+                Active projects only. A project needs attention when its health is off track or needs attention. Select a row to filter.
+              </p>
+            </div>
+            <GroupTable rows={groups} by={groupBy}
+              hrefFor={(slug) => (groupBy === "vertical" ? `/dashboard?vertical=${slug}` : `/dashboard?vertical=${h.vertical!.slug}&program=${slug}`)} />
+          </section>
+        )}
+
         <section aria-labelledby="projects-title" className={card}>
           <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
             <div>
               <h2 id="projects-title" className="font-semibold text-slate-900">Projects, most urgent first</h2>
               <p className="text-sm text-slate-600">Each label says which milestone caused it.</p>
             </div>
-            <Link href="/status" className="text-sm font-medium text-brand-strong hover:underline">Open project status</Link>
+            <Link href={`/status${h.vertical ? `?vertical=${h.vertical.slug}${h.program ? `&program=${h.program.slug}` : ""}` : ""}`} className="text-sm font-medium text-brand-strong hover:underline">Open project status</Link>
           </div>
           <ProjectHealthList projects={c.projects} />
         </section>

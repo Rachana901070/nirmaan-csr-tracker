@@ -68,11 +68,15 @@ export type RowError = { row: number; messages: string[] };
  * Checks the header matches the template exactly (same names, same order), then turns each
  * row into an object keyed by column. Row numbers count the header as row 1, like a spreadsheet.
  */
-export function rowsToObjects(table: CsvTable, columns: readonly string[]) {
+export function rowsToObjects(table: CsvTable, columns: readonly string[], alsoAccepted: readonly (readonly string[])[] = []) {
   const expected = columns.join(",");
-  if (table.header.join(",").toLowerCase() !== expected.toLowerCase()) {
+  const header = table.header.join(",").toLowerCase();
+  // Older templates stay importable (verticals plan, D7): the first accepted column set that matches wins.
+  const match = [columns, ...alsoAccepted].find((set) => set.join(",").toLowerCase() === header);
+  if (!match) {
     throw new CsvFormatError(`The columns don't match the template. Expected: ${expected}. Download the template and copy your rows into it.`);
   }
+  columns = match;
   if (table.rows.length === 0) throw new CsvFormatError("The file has the header row but no data rows.");
   if (table.rows.length > MAX_IMPORT_ROWS) {
     throw new CsvFormatError(`The file has ${table.rows.length} rows. Import at most ${MAX_IMPORT_ROWS} at a time.`);

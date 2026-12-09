@@ -327,3 +327,21 @@ export const IconCamera = (p: IconProps) => (
     <circle cx="12" cy="13" r="3" />
   </Svg>
 );
+
+// Verticals plan: icons for Rural Development and Disability and Inclusion (Lucide "house" and "accessibility").
+export const IconHome = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" />
+    <path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+  </Svg>
+);
+
+export const IconAccessibility = (p: IconProps) => (
+  <Svg {...p}>
+    <circle cx="16" cy="4" r="1" />
+    <path d="m18 19 1-7-6 1" />
+    <path d="m5 8 3-3 5.5 3-2.36 3.5" />
+    <path d="M4.24 14.5a5 5 0 0 0 6.88 6" />
+    <path d="M13.76 17.5a5 5 0 0 0-6.88-6" />
+  </Svg>
+);

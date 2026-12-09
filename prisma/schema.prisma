@@ -159,6 +159,7 @@ model RateLimit {
 model Project {
   id                  String       @id @default(cuid())
   name                String
+  /// Legacy free text (D2): hidden from the UI and kept equal to the program's name. Dropped in a later migration.
   programme           String
   location            String
   startDate           DateTime     @db.Date
@@ -166,6 +167,10 @@ model Project {
   state               ProjectState @default(ACTIVE)
   operationsManagerId String
   operationsManager   User         @relation("ProjectOperationsManager", fields: [operationsManagerId], references: [id])
+  /// Hierarchy (verticals plan, D3): every project belongs to one program; its vertical comes from the program.
+  /// Added nullable (migration 20261209160000), backfilled, then made required (migration 20261209170000).
+  programId           String
+  program             Program      @relation(fields: [programId], references: [id], onDelete: Restrict)
   createdAt           DateTime     @default(now())
   updatedAt           DateTime     @updatedAt
 
@@ -173,6 +178,7 @@ model Project {
   milestones Milestone[]
 
   @@index([operationsManagerId])
+  @@index([programId])
 }
 
 model Donor {
@@ -206,16 +212,16 @@ model ProjectDonor {
 // ---------- Field data (owned by Operations Managers, A14) ----------
 
 model Milestone {
-  id             String   @id @default(cuid())
-  projectId      String
-  title          String
-  sortOrder      Int      @default(0)
-  plannedDueDate DateTime @db.Date
+  id                String   @id @default(cuid())
+  projectId         String
+  title             String
+  sortOrder         Int      @default(0)
+  plannedDueDate    DateTime @db.Date
   /// Planned activities (decision ms-7): what Partnerships expect to be done for this milestone. An informational
   /// list only: no completion ticks, dates or owners. Shown read-only to the Ops Manager and on Project status.
   plannedActivities String[] @default([])
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
 
   project         Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
   progressUpdates ProgressUpdate[]
@@ -374,4 +380,38 @@ model AiRun {
   createdAt     DateTime     @default(now())
 
   @@index([feature, createdAt])
+}
+
+// ---------- Hierarchy (verticals plan): Vertical -> Program -> Project ----------
+// D1: seeded master data now; a Partnerships page to add, rename and archive comes later.
+// Archived rows stay on existing projects but cannot be chosen for new ones. Never deleted while in use.
+
+model Vertical {
+  id         String    @id @default(cuid())
+  name       String    @unique
+  slug       String    @unique
+  sortOrder  Int       @default(0)
+  archivedAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  programs Program[]
+}
+
+model Program {
+  id         String    @id @default(cuid())
+  verticalId String
+  name       String
+  slug       String
+  sortOrder  Int       @default(0)
+  archivedAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  vertical Vertical  @relation(fields: [verticalId], references: [id], onDelete: Restrict)
+  projects Project[]
+
+  @@unique([verticalId, name])
+  @@unique([verticalId, slug])
+  @@index([verticalId, sortOrder])
 }

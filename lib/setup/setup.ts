@@ -6,6 +6,7 @@ import type { CurrentUser } from "@/lib/access";
 import { AccessError } from "@/lib/errors";
 import { writeAudit, diff } from "@/lib/audit";
 import { alertMilestoneChanged } from "@/lib/alerts";
+import { requireValidProgram } from "@/lib/hierarchy/hierarchy";
 import { Prisma } from "@/generated/prisma/client";
 import {
   milestoneDateWarning,
@@ -22,11 +23,13 @@ export async function createProject(user: CurrentUser, input: ProjectCreateInput
   if (!ops || ops.role !== "OPERATIONS_MANAGER") {
     throw new ValidationError({ operationsManagerId: ["Choose an Operations Manager from the list."] });
   }
+  const program = await requireValidProgram(input.programId, { verticalId: input.verticalId });
   return db.$transaction(async (tx) => {
     const project = await tx.project.create({
       data: {
         name: input.name,
-        programme: input.programme,
+        programId: program.id,
+        programme: program.name, // legacy column (D2): hidden, kept equal to the program name for new projects
         location: input.location,
         startDate: toDbDate(input.startDate),
         endDate: toDbDate(input.endDate),
@@ -39,7 +42,7 @@ export async function createProject(user: CurrentUser, input: ProjectCreateInput
       entityType: "Project",
       entityId: project.id,
       action: "create",
-      after: { name: project.name, operationsManagerId: project.operationsManagerId, startDate: input.startDate, endDate: input.endDate },
+      after: { name: project.name, program: `${program.vertical.name} › ${program.name}`, programId: program.id, operationsManagerId: project.operationsManagerId, startDate: input.startDate, endDate: input.endDate },
     });
     return project;
   });

@@ -27,7 +27,8 @@
     "check:auth": "tsx scripts/check-auth.ts",
     "check:dashboard": "tsx scripts/check-dashboard.ts",
     "check:evidence": "tsx scripts/check-evidence.ts",
-    "check:milestone-admin": "tsx scripts/check-milestone-admin.ts"
+    "check:milestone-admin": "tsx scripts/check-milestone-admin.ts",
+    "check:hierarchy": "tsx scripts/check-hierarchy.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

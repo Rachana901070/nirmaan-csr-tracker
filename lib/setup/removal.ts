@@ -8,6 +8,7 @@ import type { CurrentUser } from "@/lib/access";
 import { AccessError, ConflictError } from "@/lib/errors";
 import { alertMilestoneChanged } from "@/lib/alerts";
 import { writeAudit, diff } from "@/lib/audit";
+import { requireValidProgram } from "@/lib/hierarchy/hierarchy";
 import { Prisma } from "@/generated/prisma/client";
 import { toDbDate, ValidationError, type DonorCreateInput, type ProjectDonorUpdateInput, type ProjectUpdateInput } from "@/lib/validation";
 
@@ -33,9 +34,13 @@ export async function updateProject(user: CurrentUser, projectId: string, input:
   return db.$transaction(async (tx) => {
     const current = await tx.project.findUnique({ where: { id: projectId } });
     if (!current) throw new AccessError(404, "Project not found.");
+    // Hierarchy (D3): the program can change but never be cleared; an archived program is kept only if it is the current one.
+    const program = input.programId !== undefined && input.programId !== current.programId
+      ? await requireValidProgram(input.programId, { verticalId: input.verticalId, currentProgramId: current.programId })
+      : null;
     const next = {
       ...(input.name !== undefined ? { name: input.name } : {}),
-      ...(input.programme !== undefined ? { programme: input.programme } : {}),
+      ...(program ? { programId: program.id } : {}),
       ...(input.location !== undefined ? { location: input.location } : {}),
       ...(input.startDate !== undefined ? { startDate: toDbDate(input.startDate) } : {}),
       ...(input.endDate !== undefined ? { endDate: toDbDate(input.endDate) } : {}),
@@ -53,6 +58,12 @@ export async function updateProject(user: CurrentUser, projectId: string, input:
     if (!changes.changed) return { project: current, changed: false };
     const project = await tx.project.update({ where: { id: projectId }, data: next });
     const action = input.state === "ARCHIVED" && current.state !== "ARCHIVED" ? "archive" : current.state === "ARCHIVED" && input.state && input.state !== "ARCHIVED" ? "restore" : "update";
+    if (program) {
+      // Readable names next to the ids, so project history shows "Education › Foundational Literacy".
+      const old = await tx.program.findUnique({ where: { id: current.programId }, include: { vertical: true } });
+      changes.before.program = old ? `${old.vertical.name} › ${old.name}` : "(none)";
+      changes.after.program = `${program.vertical.name} › ${program.name}`;
+    }
     await writeAudit(tx, { actorId: user.id, entityType: "Project", entityId: projectId, action, before: changes.before, after: changes.after });
     return { project, changed: true };
   });

@@ -45,12 +45,12 @@ async function main() {
     // Bad projects file: several problems, nothing saved
     const before = await db.project.count();
     const bad = await checkImport(pa, csv("projects", [
-      ["Import Test A", "Education", "Kolhapur", "2027-01-01", "2026-12-01", "Ananya Rao (demo)", "", "", ""], // end before start
-      ["Import Test B", "Education", "Kolhapur", "2027-01-01", "2027-12-01", "Nobody Here", "", "", ""], // unknown ops
-      ["Import Test C", "Education", "Kolhapur", "2027-01-01", "2027-12-01", "Ananya Rao (demo)", "Unknown Donor", "", ""], // unknown donor
-      ["Import Test D", "Education", "Kolhapur", "2027-01-01", "2027-12-01", "Ananya Rao (demo)", "Kestrel Motors Foundation (fictional)", "WEEKLY", ""], // bad frequency
-      [own.name, "Education", "Kolhapur", "2027-01-01", "2027-12-01", "Ananya Rao (demo)", "", "", ""], // duplicate of existing
-      ["Import Test OK", "Education", "Kolhapur", "2027-01-01", "2027-12-01", "Ananya Rao (demo)", "", "", ""], // fine
+      ["Import Test A", "Education", "Foundational Literacy", "Kolhapur", "2027-01-01", "2026-12-01", "Ananya Rao (demo)", "", "", ""], // end before start
+      ["Import Test B", "Education", "Foundational Literacy", "Kolhapur", "2027-01-01", "2027-12-01", "Nobody Here", "", "", ""], // unknown ops
+      ["Import Test C", "Education", "Foundational Literacy", "Kolhapur", "2027-01-01", "2027-12-01", "Ananya Rao (demo)", "Unknown Donor", "", ""], // unknown donor
+      ["Import Test D", "Education", "Foundational Literacy", "Kolhapur", "2027-01-01", "2027-12-01", "Ananya Rao (demo)", "Kestrel Motors Foundation (fictional)", "WEEKLY", ""], // bad frequency
+      [own.name, "Education", "Foundational Literacy", "Kolhapur", "2027-01-01", "2027-12-01", "Ananya Rao (demo)", "", "", ""], // duplicate of existing
+      ["Import Test OK", "Education", "Foundational Literacy", "Kolhapur", "2027-01-01", "2027-12-01", "Ananya Rao (demo)", "", "", ""], // fine
     ]));
     expect("Every failing row is listed, with its spreadsheet row number", bad.rowErrors.map((r) => r.row).join(",") === "2,3,4,5,6", bad.rowErrors.map((r) => r.row).join(","));
     expect("A file with any failing row gives no plan to save", bad.plan === null);
@@ -62,13 +62,13 @@ async function main() {
       try { await checkImport(ops, csv(kind, []), kind); } catch (e) { refused = e instanceof AccessError && e.status === 403; }
       expect(`An Ops Manager can't import ${kind} (403)`, refused);
     }
-    const pOnMilestones = await checkImport(pa, csv("projects", [["X", "E", "L", "2027-01-01", "2027-02-01", "Ananya Rao (demo)", "", "", ""]]), "milestones");
+    const pOnMilestones = await checkImport(pa, csv("projects", [["X", "E", "P", "L", "2027-01-01", "2027-02-01", "Ananya Rao (demo)", "", "", ""]]), "milestones");
     expect("A projects file uploaded as milestones is refused for its columns", pOnMilestones.fileError !== null && /columns/.test(pOnMilestones.fileError));
 
     // Good projects import
     const good = await checkImport(pa, csv("projects", [
-      ["Import Test Project", "Education", "Kolhapur", "2027-01-01", "31/12/2027", "Ananya Rao (demo)", "Brightwater Industries CSR Trust (fictional)", "monthly", "2027-02-01"],
-      ["Import Test Project", "Education", "Kolhapur", "2027-01-01", "31/12/2027", "Ananya Rao (demo)", "Kestrel Motors Foundation (fictional)", "", ""],
+      ["Import Test Project", "Education", "Foundational Literacy", "Kolhapur", "2027-01-01", "31/12/2027", "Ananya Rao (demo)", "Brightwater Industries CSR Trust (fictional)", "monthly", "2027-02-01"],
+      ["Import Test Project", "Education", "Foundational Literacy", "Kolhapur", "2027-01-01", "31/12/2027", "Ananya Rao (demo)", "Kestrel Motors Foundation (fictional)", "", ""],
     ]));
     expect("A good projects file passes", !!good.plan, JSON.stringify(good.rowErrors));
     const saved = await saveImport(pa, good.plan!);
@@ -78,8 +78,50 @@ async function main() {
     expect("Imported project has the assigned Ops Manager and DD/MM date", proj.operationsManagerId === ops.id && proj.endDate.toISOString().startsWith("2027-12-31"));
     const audits = await db.auditLog.count({ where: { entityId: { in: [proj.id, ...proj.donors.map((d) => d.id)] }, action: "create" } });
     expect("Audit rows written for the project and both links", audits === 3);
-    const again = await checkImport(pa, csv("projects", [["Import Test Project", "Education", "Kolhapur", "2027-01-01", "2027-12-31", "Ananya Rao (demo)", "", "", ""]]));
+    const again = await checkImport(pa, csv("projects", [["Import Test Project", "Education", "Foundational Literacy", "Kolhapur", "2027-01-01", "2027-12-31", "Ananya Rao (demo)", "", "", ""]]));
     expect("Importing the same file twice is refused, not duplicated", again.plan === null && /already exists/.test(again.rowErrors[0]?.messages.join(" ") ?? ""));
+
+    // Verticals plan, D3 + D7: every imported project gets a program; never guessed from free text.
+    expect("Imported project is in the program from its row", (await db.program.findUniqueOrThrow({ where: { id: proj.programId } })).name === "Foundational Literacy");
+    const auditP = await db.auditLog.findFirstOrThrow({ where: { entityId: proj.id, action: "create" } });
+    expect("Create audit names the program", JSON.stringify(auditP.after).includes("Education › Foundational Literacy"));
+    const row = (name: string, v: string, pr: string) => [name, v, pr, "Kolhapur", "2027-01-01", "2027-12-31", "Ananya Rao (demo)", "", "", ""];
+    const h = await checkImport(pa, csv("projects", [
+      row("Hier A", "Education", "Nonexistent Program"),
+      row("Hier B", "Healthcare", "School WASH"),
+      row("Hier C", "Not A Vertical", "School WASH"),
+      row("Hier D", "Education", ""),
+      row("Hier E", "", ""),
+      row("Hier F", "", "school wash"),
+      row("Hier G", "  water AND sanitation ", "SCHOOL WASH"),
+    ]));
+    const msg = (r: number) => h.rowErrors.find((e) => e.row === r)?.messages.join(" ") ?? "";
+    expect("Unknown program is a row error", /not a program in the app/.test(msg(2)), msg(2));
+    expect("Program from another vertical is a row error", /not part of Healthcare/.test(msg(3)), msg(3));
+    expect("Unknown vertical is a row error", /not a vertical/.test(msg(4)), msg(4));
+    expect("Vertical without program is a row error", /Add the program/.test(msg(5)), msg(5));
+    expect("Blank vertical and program with no file program is a row error (D3)", /choose a program for the whole file/.test(msg(6)), msg(6));
+    expect("Program alone (unique name) is accepted, case-insensitive", msg(7) === "" && msg(8) === "", msg(7) + msg(8));
+
+    const wash = await db.program.findFirstOrThrow({ where: { slug: "school-wash" }, include: { vertical: true } });
+    const withFile = await checkImport(pa, csv("projects", [row("Hier H", "", ""), row("Hier I", "Education", "Scholarships")]), "projects", { fileProgramId: wash.id });
+    expect("File program fills blank rows; rows with their own program keep it", withFile.plan?.kind === "projects"
+      && withFile.plan.projects[0].programId === wash.id && withFile.plan.projects[1].programLabel === "Education › Scholarships", JSON.stringify(withFile.rowErrors));
+    const legacyHeader = ["project_name", "programme", "location", "start_date", "end_date", "operations_manager", "donor", "reporting_frequency", "next_update_due"];
+    const legacyCsv = [legacyHeader, ["Hier Legacy", "Old free text", "Kolhapur", "2027-01-01", "2027-12-31", "Ananya Rao (demo)", "", "", ""]].map(toCsvLine).join("\r\n");
+    const legacyNo = await checkImport(pa, legacyCsv);
+    expect("Older template without a file program: row error, not a guess", legacyNo.plan === null && /choose a program/.test(legacyNo.rowErrors[0]?.messages.join(" ") ?? ""));
+    const legacyYes = await checkImport(pa, legacyCsv, "projects", { fileProgramId: wash.id });
+    expect("Older template with a file program passes", legacyYes.plan?.kind === "projects" && legacyYes.plan.projects[0].programId === wash.id, JSON.stringify(legacyYes.rowErrors));
+    const badFile = await checkImport(pa, csv("projects", [row("Hier J", "", "")]), "projects", { fileProgramId: "nope" });
+    expect("Unknown file program is a file error", !!badFile.fileError && /program chosen/.test(badFile.fileError));
+    await db.program.update({ where: { id: wash.id }, data: { archivedAt: new Date() } });
+    try {
+      const arch = await checkImport(pa, csv("projects", [row("Hier K", "Water and Sanitation", "School WASH")]));
+      expect("Archived program is a row error", /archived/.test(arch.rowErrors[0]?.messages.join(" ") ?? ""));
+    } finally {
+      await db.program.update({ where: { id: wash.id }, data: { archivedAt: null } });
+    }
 
     // Milestones (Partnerships, ms-2): any project that isn't archived, duplicates refused, warning for dates outside
     const badM = await checkImport(pa, csv("milestones", [

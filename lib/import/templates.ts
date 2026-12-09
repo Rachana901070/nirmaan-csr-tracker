@@ -11,15 +11,19 @@ export const TEMPLATES = {
   projects: {
     label: "Projects and donor links",
     fileName: "nirmaan-projects-template.csv",
-    columns: ["project_name", "programme", "location", "start_date", "end_date", "operations_manager", "donor", "reporting_frequency", "next_update_due"],
+    columns: ["project_name", "vertical", "program", "location", "start_date", "end_date", "operations_manager", "donor", "reporting_frequency", "next_update_due"],
+    /** The template before verticals and programs (D7): still accepted; the program then comes from the file-level choice. */
+    legacyColumns: [["project_name", "programme", "location", "start_date", "end_date", "operations_manager", "donor", "reporting_frequency", "next_update_due"]],
     example: [
-      ["Solar Lighting for Schools, Kolhapur", "Education", "Kolhapur, Maharashtra", "2026-11-01", "2027-10-31", "Ananya Rao (demo)", "Brightwater Industries CSR Trust (fictional)", "QUARTERLY", "2027-02-15"],
-      ["Solar Lighting for Schools, Kolhapur", "Education", "Kolhapur, Maharashtra", "2026-11-01", "2027-10-31", "Ananya Rao (demo)", "Kestrel Motors Foundation (fictional)", "MONTHLY", ""],
+      ["Solar Lighting for Schools, Kolhapur", "Environment and Sustainability", "Renewable Energy", "Kolhapur, Maharashtra", "2026-11-01", "2027-10-31", "Ananya Rao (demo)", "Brightwater Industries CSR Trust (fictional)", "QUARTERLY", "2027-02-15"],
+      ["Solar Lighting for Schools, Kolhapur", "Environment and Sustainability", "Renewable Energy", "Kolhapur, Maharashtra", "2026-11-01", "2027-10-31", "Ananya Rao (demo)", "Kestrel Motors Foundation (fictional)", "MONTHLY", ""],
     ],
     help: [
       "One row per project and donor. To link a second donor, repeat the project's details on a new row.",
       "Leave donor blank to create the project with no donor yet.",
       "operations_manager and donor must match a name already in the app.",
+      "vertical and program must match the app's list exactly (case and extra spaces don't matter). Leave both blank to use the program you choose for the whole file.",
+      "Files made with the older template (with a programme column) still import: choose a program for the whole file.",
       "Dates as YYYY-MM-DD or DD/MM/YYYY. reporting_frequency is MONTHLY or QUARTERLY (blank means QUARTERLY).",
     ],
   },
@@ -27,6 +31,7 @@ export const TEMPLATES = {
     label: "Milestones for existing projects",
     fileName: "nirmaan-milestones-template.csv",
     columns: ["project_name", "milestone_title", "planned_due_date"],
+    legacyColumns: [],
     example: [
       ["Solar Lighting for Schools, Kolhapur", "Site survey of 12 schools complete", "2027-01-15"],
       ["Solar Lighting for Schools, Kolhapur", "Panels installed in first 6 schools", "15/04/2027"],
@@ -64,13 +69,16 @@ function messages(error: z.ZodError, labels: Record<string, string>): string[] {
 
 export type ProjectRow = {
   row: number;
-  project: { name: string; programme: string; location: string; startDate: string; endDate: string; state: "ACTIVE" };
+  project: { name: string; location: string; startDate: string; endDate: string; state: "ACTIVE" };
+  /** As typed in the file; matched to the app's list later. Both blank means "use the file's program" (D7). */
+  verticalName: string;
+  programName: string;
   operationsManagerName: string;
   donor: { name: string; reportingFrequency: "MONTHLY" | "QUARTERLY"; nextUpdateDue?: string } | null;
 };
 
 const PROJECT_LABELS: Record<string, string> = {
-  name: "project_name", programme: "programme", location: "location", startDate: "start_date", endDate: "end_date",
+  name: "project_name", location: "location", startDate: "start_date", endDate: "end_date",
   operationsManagerName: "operations_manager", reportingFrequency: "reporting_frequency", nextUpdateDue: "next_update_due",
 };
 
@@ -83,7 +91,7 @@ export function checkProjectRow(row: number, v: Record<string, string>): { ok: P
   const errors: string[] = [];
   // operationsManagerId is looked up by name later; a placeholder lets the shared schema run now.
   const p = projectCreateSchema.safeParse({
-    name: v.project_name, programme: v.programme, location: v.location,
+    name: v.project_name, programId: "lookup", location: v.location,
     startDate: normaliseDate(v.start_date), endDate: normaliseDate(v.end_date), operationsManagerId: "lookup",
   });
   if (!p.success) errors.push(...messages(p.error, PROJECT_LABELS));
@@ -98,8 +106,13 @@ export function checkProjectRow(row: number, v: Record<string, string>): { ok: P
     errors.push("donor: Add the donor's name, or clear reporting_frequency and next_update_due.");
   }
   if (errors.length || !p.success) return { errors };
-  const { name, programme, location, startDate, endDate } = p.data;
-  return { ok: { row, project: { name, programme, location, startDate, endDate, state: "ACTIVE" }, operationsManagerName: v.operations_manager, donor } };
+  const { name, location, startDate, endDate } = p.data;
+  return {
+    ok: {
+      row, project: { name, location, startDate, endDate, state: "ACTIVE" },
+      verticalName: v.vertical ?? "", programName: v.program ?? "", operationsManagerName: v.operations_manager, donor,
+    },
+  };
 }
 
 // --- Milestones ---------------------------------------------------------------------------

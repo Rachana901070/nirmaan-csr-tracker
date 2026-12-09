@@ -7,6 +7,7 @@ loadEnv({ path: ".env.local", quiet: true });
 loadEnv({ quiet: true });
 
 import { db } from "../lib/db";
+import { anyProgramId } from "./lib/hierarchy";
 import { ConflictError } from "../lib/errors";
 import { createProject, addMilestone, linkDonor } from "../lib/setup/setup";
 import { createDonor, deleteMilestone, deleteProject, discardDonorUpdate, unlinkDonor, updateProject } from "../lib/setup/removal";
@@ -42,7 +43,7 @@ async function main() {
 
   try {
     // --- R1: project delete while empty ---------------------------------------------------
-    const p1 = await createProject(pa, { name: `${TAG} empty project`, programme: "Test", location: "Test", startDate: "2027-01-01", endDate: "2027-12-31", operationsManagerId: ops.id, state: "ACTIVE" });
+    const p1 = await createProject(pa, { name: `${TAG} empty project`, programId: await anyProgramId(), location: "Test", startDate: "2027-01-01", endDate: "2027-12-31", operationsManagerId: ops.id, state: "ACTIVE" });
     created.projects.push(p1.id);
     const { milestone: m1 } = await addMilestone(pa, p1.id, { title: "Empty milestone", plannedDueDate: "2027-03-01" });
     await linkDonor(pa, p1.id, { donorId: brightwater.id, reportingFrequency: "QUARTERLY" });
@@ -96,7 +97,7 @@ async function main() {
     expect("Discarding left the progress updates alone", sourcesStill > 0);
 
     // --- R3: unlink allowed once nothing open includes it (on a test project) -----------------
-    const p2 = await createProject(pa, { name: `${TAG} link project`, programme: "Test", location: "Test", startDate: "2027-01-01", endDate: "2027-12-31", operationsManagerId: ops.id, state: "ACTIVE" });
+    const p2 = await createProject(pa, { name: `${TAG} link project`, programId: await anyProgramId(), location: "Test", startDate: "2027-01-01", endDate: "2027-12-31", operationsManagerId: ops.id, state: "ACTIVE" });
     created.projects.push(p2.id);
     await linkDonor(pa, p2.id, { donorId: brightwater.id, reportingFrequency: "MONTHLY" });
     await unlinkDonor(pa, p2.id, brightwater.id);
@@ -121,7 +122,7 @@ async function main() {
       for (const u of [viewer, ops, otherOps, pa]) cookies.set(u.id, await sessionCookie(base, u.id));
       const call = (userId: string, method: string, path: string, body?: unknown) =>
         fetch(`${base}${path}`, { method, headers: { cookie: cookies.get(userId)!, origin: base, "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined }).then((r) => r.status);
-      const p3 = await createProject(pa, { name: `${TAG} api project`, programme: "Test", location: "Test", startDate: "2027-01-01", endDate: "2027-12-31", operationsManagerId: ops.id, state: "ACTIVE" });
+      const p3 = await createProject(pa, { name: `${TAG} api project`, programId: await anyProgramId(), location: "Test", startDate: "2027-01-01", endDate: "2027-12-31", operationsManagerId: ops.id, state: "ACTIVE" });
       created.projects.push(p3.id);
       const { milestone: m3 } = await addMilestone(pa, p3.id, { title: "API milestone", plannedDueDate: "2027-02-01" });
       expect("Viewer can't delete a project (403)", (await call(viewer.id, "DELETE", `/api/projects/${p3.id}`)) === 403);

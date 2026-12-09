@@ -1,4 +1,3 @@
-
 // Checks every Task 5 rule without a browser or database. Run: npx tsx scripts/check-validation.ts
 // Covers the validation side of TC2 (no note) and TC3 (Delayed without a date) from Step 9.
 import {
@@ -59,7 +58,7 @@ if (!w1 || !w2) failed++;
 console.log(`${w1 && w2 ? "PASS" : "FAIL"}  due date outside project dates warns, inside does not`);
 
 console.log("\nProject");
-const p = { name: "Digital Skills Lab", programme: "Skilling", location: "Pune", startDate: "2026-10-01", endDate: "2027-03-31", operationsManagerId: "u1" };
+const p = { name: "Digital Skills Lab", programId: "prog1", location: "Pune", startDate: "2026-10-01", endDate: "2027-03-31", operationsManagerId: "u1" };
 check("valid project", projectCreateSchema, p, true);
 check("no Operations Manager", projectCreateSchema, { ...p, operationsManagerId: "" }, false, "operationsManagerId");
 check("end before start", projectCreateSchema, { ...p, endDate: "2026-09-01" }, false, "endDate");

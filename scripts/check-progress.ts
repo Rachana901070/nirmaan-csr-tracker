@@ -5,6 +5,7 @@ loadEnv({ path: ".env.local", quiet: true });
 loadEnv({ quiet: true });
 
 import { db } from "../lib/db";
+import { anyProgramId } from "./lib/hierarchy";
 import { listProjects, parseProjectListParams } from "../lib/projects-list";
 import { getMilestoneStatuses } from "../lib/status";
 import { progressPercent } from "../lib/progress";
@@ -40,7 +41,7 @@ async function main() {
   const ops = await db.user.findFirstOrThrow({ where: { name: "Ananya Rao (demo)" } });
   const project = await db.project.create({
     data: {
-      name: `${TAG} project`, programme: "Health", location: "Test", operationsManagerId: ops.id,
+      name: `${TAG} project`, programme: "Health", programId: await anyProgramId(), location: "Test", operationsManagerId: ops.id,
       startDate: new Date("2027-01-01"), endDate: new Date("2027-12-31"),
       milestones: {
         create: [

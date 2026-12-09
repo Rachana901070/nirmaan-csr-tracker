@@ -5,6 +5,7 @@ loadEnv({ path: ".env.local", quiet: true });
 loadEnv({ quiet: true });
 
 import { db } from "../lib/db";
+import { programIdBySlug } from "./lib/hierarchy";
 import { listProjects, parseProjectListParams, projectsHref } from "../lib/projects-list";
 
 let failed = 0;
@@ -20,13 +21,16 @@ async function main() {
   const otherOps = await db.user.findFirstOrThrow({ where: { name: "Vikram Iyer (demo)" } });
   const donor = await db.donor.findFirstOrThrow({ where: { name: { startsWith: "Kestrel" } } });
   const ids: string[] = [];
+  // Hierarchy (verticals plan): odd projects in Water and Sanitation › School WASH, even in Skill Development › Digital Skills.
+  const wash = await programIdBySlug("water-and-sanitation", "school-wash");
+  const skills = await programIdBySlug("skill-development", "digital-skills");
   try {
     // 23 projects: 20 active (12 Ananya, 8 Vikram), 2 completed, 1 archived; 5 linked to Kestrel; programmes alternate.
     for (let i = 1; i <= 23; i++) {
       const state = i === 23 ? "ARCHIVED" : i >= 21 ? "COMPLETED" : "ACTIVE";
       const p = await db.project.create({
         data: {
-          name: `${TAG} ${String(i).padStart(2, "0")}`, programme: i % 2 ? "Water" : "Skilling", location: i <= 3 ? "Nagpur Rural" : "Elsewhere",
+          name: `${TAG} ${String(i).padStart(2, "0")}`, programme: "legacy", programId: i % 2 ? wash : skills, location: i <= 3 ? "Nagpur Rural" : "Elsewhere",
           startDate: new Date("2027-01-01"), endDate: new Date(`2027-${String((i % 12) + 1).padStart(2, "0")}-15`),
           state, operationsManagerId: i <= 12 ? ops.id : otherOps.id,
         },
@@ -45,7 +49,13 @@ async function main() {
     const allPages = new Set([...(await listProjects(P({ q: TAG, page: "1" }))).rows, ...(await listProjects(P({ q: TAG, page: "2" }))).rows, ...p3.rows].map((r) => r.id));
     expect("Pages don't repeat or skip projects", allPages.size === 22);
 
-    expect("Search by programme (case-insensitive)", (await listProjects(P({ q: "zz list check", state: "all" }))).total === 23 && (await listProjects(P({ q: "WATER" }))).rows.every((r) => r.programme === "Water" || /water/i.test(r.name + r.location)));
+    expect("Search by vertical name (case-insensitive)", (await listProjects(P({ q: "zz list check", state: "all" }))).total === 23 && (await listProjects(P({ q: "WATER" }))).rows.every((r) => r.program.vertical.name === "Water and Sanitation" || /water/i.test(r.name + r.location)));
+    expect("Search by program name", (await listProjects(P({ q: "digital skills" }))).rows.every((r) => r.program.name === "Digital Skills" || /digital skills/i.test(r.name + r.location)));
+    expect("Legacy programme text is not searched (D2)", (await listProjects(P({ q: "legacy" }))).total === 0);
+    expect("Vertical filter", (await listProjects(P({ q: TAG, vertical: "water-and-sanitation" }))).total === 11);
+    expect("Program filter", (await listProjects(P({ q: TAG, vertical: "skill-development", program: "digital-skills" }))).total === 11);
+    expect("Program filter without vertical", (await listProjects(P({ q: TAG, program: "school-wash" }))).total === 11);
+    expect("Program outside the vertical gives 0", (await listProjects(P({ q: TAG, vertical: "education", program: "school-wash" }))).total === 0);
     expect("Search by location", (await listProjects(P({ q: "nagpur rural" }))).total === 3);
     expect("Status: Archived shows only archived", (await listProjects(P({ q: TAG, state: "ARCHIVED" }))).total === 1);
     expect("Status: Completed", (await listProjects(P({ q: TAG, state: "COMPLETED" }))).total === 2);
@@ -54,7 +64,7 @@ async function main() {
     expect("Donor filter: no donor linked yet", (await listProjects(P({ q: TAG, donor: "none" }))).total === 17);
     expect("Ops Manager filter", (await listProjects(P({ q: TAG, ops: otherOps.id }))).total === 10);
     const combo = await listProjects(P({ q: "Water", state: "ACTIVE", donor: donor.id, ops: ops.id }));
-    expect("Combined: Water + Active + Kestrel + Ananya", combo.total === 3 && combo.rows.every((r) => r.programme === "Water" && r.operationsManagerId === ops.id), String(combo.total));
+    expect("Combined: Water + Active + Kestrel + Ananya", combo.total === 3 && combo.rows.every((r) => r.program.slug === "school-wash" && r.operationsManagerId === ops.id), String(combo.total));
     expect("Combination with no match gives 0 and page 1", (await listProjects(P({ q: TAG, state: "ARCHIVED", donor: donor.id }))).total === 0);
 
     const byName = await listProjects(P({ q: TAG, sort: "name" }));

@@ -1,10 +1,12 @@
 // Leadership dashboard pieces (Task 19d). Every number is "Calculated" and carries its formula.
 // Status colours always come with an icon and a word, never colour alone; each chart has a table view.
 import { InfoTip } from "@/components/ui/info-tip";
-import { ProgrammeIcon } from "@/components/ui/programme-icon";
+import { VerticalIcon } from "@/components/ui/vertical-icon";
+import { HierarchyLabel } from "@/components/hierarchy/hierarchy-label";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { IconAlertCircle, IconAlertTriangle, IconCheckCircle, IconHelp, IconMapPin } from "@/components/ui/icons";
-import { HEALTH_LABELS, type Health, type ProjectHealth } from "@/lib/dashboard";
+import Link from "next/link";
+import { HEALTH_LABELS, type GroupRow, type Health, type ProjectHealth } from "@/lib/dashboard";
 
 // ---------- KPI tile with a 30-day trend ----------
 
@@ -198,12 +200,13 @@ export function ProjectHealthList({ projects }: { projects: ProjectHealth[] }) {
       {rows.map((p) => (
         <li key={p.id} className="grid gap-3 py-4 first:pt-0 last:pb-0 md:grid-cols-[minmax(0,1fr)_17rem] md:items-center md:gap-6">
           <div className="flex min-w-0 items-start gap-3">
-            <ProgrammeIcon programme={p.programme} size="md" />
+            <VerticalIcon vertical={p.program.vertical.slug} size="md" />
             <div className="min-w-0 space-y-1">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <span className="font-semibold text-slate-900">{p.name}</span>
                 <HealthPill health={p.health} />
               </div>
+              <HierarchyLabel program={p.program} className="block text-xs text-slate-500" />
               <p className="flex items-center gap-1 text-xs text-slate-500">
                 <IconMapPin size={13} className="shrink-0 text-brand" />
                 {p.location} · {p.operationsManagerName.replace(/\s*\(demo\)$/, "")}
@@ -220,5 +223,47 @@ export function ProjectHealthList({ projects }: { projects: ProjectHealth[] }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+/**
+ * "By vertical" table (decision D6). Rows link to the dashboard filtered to that vertical (or program).
+ * A real table, so screen readers read it as one; numbers are right-aligned and tabular.
+ */
+export function GroupTable({ rows, by, hrefFor }: { rows: GroupRow[]; by: "vertical" | "program"; hrefFor: (slug: string) => string }) {
+  return (
+    <div className="-mx-5 overflow-x-auto">
+      <table className="w-full min-w-[34rem] text-sm">
+        <thead>
+          <tr className="border-b border-slate-200 text-left text-[11px] font-medium uppercase tracking-wide text-slate-500">
+            <th scope="col" className="px-5 py-2 font-medium">{by === "vertical" ? "Vertical" : "Program"}</th>
+            <th scope="col" className="px-3 py-2 text-right font-medium">Projects</th>
+            <th scope="col" className="px-3 py-2 font-medium">Milestones completed</th>
+            <th scope="col" className="px-5 py-2 text-right font-medium">Need attention</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-slate-100">
+          {rows.map((g) => (
+            <tr key={g.key} className="transition-colors hover:bg-slate-50">
+              <th scope="row" className="px-5 py-2.5 text-left font-medium text-slate-900">
+                <Link href={hrefFor(g.slug)} className="hover:text-brand-strong hover:underline">{g.name}</Link>
+              </th>
+              <td className="px-3 py-2.5 text-right tabular-nums text-slate-700">{g.projects}</td>
+              <td className="px-3 py-2.5">
+                <span className="flex items-center gap-2">
+                  <span className="h-1.5 w-24 overflow-hidden rounded-full bg-slate-200" aria-hidden="true">
+                    <span className="block h-full rounded-full bg-emerald-500" style={{ width: `${g.progress ?? 0}%` }} />
+                  </span>
+                  <span className="tabular-nums text-slate-700">{g.completed} / {g.total}{g.progress !== null ? ` (${g.progress}%)` : ""}</span>
+                </span>
+              </td>
+              <td className={`px-5 py-2.5 text-right tabular-nums ${g.needAttention ? "font-semibold text-amber-800" : "text-slate-400"}`}>
+                {g.needAttention || "–"}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }

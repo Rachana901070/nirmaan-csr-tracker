@@ -9,8 +9,13 @@ export * from "./projects-list-params";
 export function projectWhere(p: ProjectListParams): Prisma.ProjectWhereInput {
   const and: Prisma.ProjectWhereInput[] = [];
   if (p.q) {
-    and.push({ OR: (["name", "programme", "location"] as const).map((f) => ({ [f]: { contains: p.q, mode: "insensitive" } })) });
+    const has = { contains: p.q, mode: "insensitive" as const };
+    // Name, place, program or vertical (the old free-text programme is hidden, D2, so it isn't searched).
+    and.push({ OR: [{ name: has }, { location: has }, { program: { name: has } }, { program: { vertical: { name: has } } }] });
   }
+  // Hierarchy filters (slugs). A program slug is unique within its vertical; with no vertical it may match several.
+  if (p.program) and.push({ program: { slug: p.program, ...(p.vertical ? { vertical: { slug: p.vertical } } : {}) } });
+  else if (p.vertical) and.push({ program: { vertical: { slug: p.vertical } } });
   if (p.state === "current") and.push({ state: { not: "ARCHIVED" } });
   else if (p.state !== "all") and.push({ state: p.state as ProjectState });
   if (p.donor === "none") and.push({ donors: { none: {} } });
@@ -40,6 +45,7 @@ export async function listProjects(p: ProjectListParams) {
     take: PAGE_SIZE,
     include: {
       operationsManager: { select: { name: true } },
+      program: { select: { name: true, slug: true, vertical: { select: { name: true, slug: true } } } },
       donors: { include: { donor: { select: { id: true, name: true } } }, orderBy: { createdAt: "asc" } },
       // Newest update per milestone, to count completed milestones for the progress bar (19a.2).
       milestones: {

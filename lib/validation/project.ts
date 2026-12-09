@@ -1,4 +1,3 @@
-
 // Project rules (Step 4, A14): created by Partnerships, must have an assigned Operations Manager.
 import { z } from "zod";
 import { dateSchema, projectStateSchema, requiredText } from "./common";
@@ -6,7 +5,9 @@ import { dateSchema, projectStateSchema, requiredText } from "./common";
 export const projectCreateSchema = z
   .object({
     name: requiredText("Project name", 200),
-    programme: requiredText("Programme", 120),
+    // Hierarchy (D3): a program is required; the vertical is sent too so the server can check they match.
+    verticalId: z.string().min(1).optional(),
+    programId: z.string({ error: "Choose a program." }).min(1, { error: "Choose a program." }),
     location: requiredText("Location", 200),
     startDate: dateSchema,
     endDate: dateSchema,
@@ -23,7 +24,8 @@ export type ProjectCreateInput = z.infer<typeof projectCreateSchema>;
 export const projectUpdateSchema = z
   .object({
     name: requiredText("Project name", 200),
-    programme: requiredText("Programme", 120),
+    verticalId: z.string().min(1),
+    programId: z.string().min(1, { error: "Choose a program." }),
     location: requiredText("Location", 200),
     startDate: dateSchema,
     endDate: dateSchema,
@@ -31,6 +33,6 @@ export const projectUpdateSchema = z
     state: projectStateSchema,
   })
   .partial()
-  .refine((d) => Object.values(d).some((v) => v !== undefined), { message: "Nothing to change." });
+  .refine((d) => Object.entries(d).some(([k, v]) => k !== "verticalId" && v !== undefined), { message: "Nothing to change." });
 
 export type ProjectUpdateInput = z.infer<typeof projectUpdateSchema>;

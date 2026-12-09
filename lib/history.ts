@@ -2,6 +2,7 @@
 //   - every progress update, newest first, with corrections linked both ways (E2)
 //   - every change to the milestone plan (title, due date) from the audit trail (W3)
 // Nothing here writes; nothing is ever edited or deleted.
+import { PROGRAM_SELECT } from "@/lib/hierarchy/types";
 import { db } from "@/lib/db";
 import type { MilestoneStatus } from "@/generated/prisma/enums";
 
@@ -45,7 +46,7 @@ export async function getMilestoneHistory(milestoneId: string) {
       id: true,
       title: true,
       plannedDueDate: true,
-      project: { select: { id: true, name: true, location: true, operationsManagerId: true } },
+      project: { select: { id: true, name: true, location: true, operationsManagerId: true, program: PROGRAM_SELECT } },
       progressUpdates: {
         orderBy: { recordedAt: "desc" },
         select: {

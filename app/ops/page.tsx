@@ -8,13 +8,14 @@ import { AppShell } from "@/components/shell/app-shell";
 import { PageHeader } from "@/components/ui/page-header";
 import { Notice } from "@/components/ui/notice";
 import { EmptyState } from "@/components/ui/empty-state";
-import { ProgrammeIcon } from "@/components/ui/programme-icon";
+import { VerticalIcon } from "@/components/ui/vertical-icon";
 import { IconAlertTriangle, IconCheckCircle, IconListChecks } from "@/components/ui/icons";
 import { MilestoneRow } from "@/components/ops/milestone-row";
 import { ProjectGroup } from "@/components/ops/project-group";
 import { StatusBadge } from "@/components/status-badge";
 import { formatDateTime } from "@/lib/freshness";
 import { db } from "@/lib/db";
+import { PROGRAM_SELECT } from "@/lib/hierarchy/types";
 
 export const metadata = { title: "My milestones" };
 
@@ -34,7 +35,7 @@ export default async function OpsHome({ searchParams }: PageProps<"/ops">) {
   const myProjects = await db.project.findMany({
     where: { operationsManagerId: user.id, state: { not: "ARCHIVED" } }, // R1: archived projects are hidden
     orderBy: { name: "asc" },
-    select: { id: true, name: true, programme: true, state: true, _count: { select: { milestones: true } } },
+    select: { id: true, name: true, program: PROGRAM_SELECT, state: true, _count: { select: { milestones: true } } },
   });
   // Milestone rows cover active projects only (as before); on-hold and completed projects keep their manage link.
   const activeProjects = myProjects.filter((p) => p.state === "ACTIVE");
@@ -141,7 +142,7 @@ export default async function OpsHome({ searchParams }: PageProps<"/ops">) {
               {otherProjects.map((p) => (
                 <li key={p.id} className="flex items-center justify-between gap-3 px-4 py-2.5">
                   <span className="flex min-w-0 items-center gap-3">
-                    <ProgrammeIcon programme={p.programme} size="sm" />
+                    <VerticalIcon vertical={p.program.vertical.slug} size="sm" />
                     <span className="min-w-0 truncate font-medium">{p.name}</span>
                   </span>
                   <span className="shrink-0 text-xs text-muted-foreground">

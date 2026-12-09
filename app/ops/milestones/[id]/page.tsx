@@ -7,6 +7,7 @@ import { db } from "@/lib/db";
 import { formatDate, formatDateTime, formatDue } from "@/lib/freshness";
 import { AppShell } from "@/components/shell/app-shell";
 import { PageHeader } from "@/components/ui/page-header";
+import { programLabel } from "@/lib/hierarchy/types";
 import { StatusBadge } from "@/components/status-badge";
 import { UpdateForm } from "@/components/ops/update-form";
 import { PlannedActivities } from "@/components/milestones/planned-activities";
@@ -42,7 +43,7 @@ export default async function MilestoneUpdatePage({ params }: PageProps<"/ops/mi
       <div className="space-y-5">
         <PageHeader
           back={{ href: "/ops", label: "My milestones" }}
-          eyebrow={project.name}
+          eyebrow={`${programLabel(project.program)} › ${project.name}`}
           title={milestone.title}
           description={
             <>

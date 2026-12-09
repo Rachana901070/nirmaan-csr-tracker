@@ -6,6 +6,7 @@ loadEnv({ quiet: true });
 
 import sharp from "sharp";
 import { db } from "../lib/db";
+import { anyProgramId } from "./lib/hierarchy";
 import { readStoredFile } from "../lib/evidence/storage";
 import { sessionCookie } from "./lib/session";
 
@@ -33,7 +34,7 @@ async function main() {
   const pa = await db.user.findFirstOrThrow({ where: { role: "PARTNERSHIPS" } });
   const viewer = await db.user.findFirstOrThrow({ where: { role: "VIEWER" } });
   const project = await db.project.create({
-    data: { name: TAG, programme: "Test", location: "Test", startDate: new Date("2026-01-01"), endDate: new Date("2027-12-31"), operationsManagerId: owner.id, state: "ACTIVE" },
+    data: { name: TAG, programme: "Test", programId: await anyProgramId(), location: "Test", startDate: new Date("2026-01-01"), endDate: new Date("2027-12-31"), operationsManagerId: owner.id, state: "ACTIVE" },
   });
   const milestone = await db.milestone.create({ data: { projectId: project.id, title: "Test milestone", plannedDueDate: new Date("2027-06-01") } });
   const update = await db.progressUpdate.create({
