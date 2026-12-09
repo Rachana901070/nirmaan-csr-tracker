@@ -22,6 +22,8 @@ import {
   IconActivity, IconAlertCircle, IconAlertTriangle, IconCalendar, IconCheckCircle, IconChevronRight, IconClock, IconHelp, IconZap,
 } from "@/components/ui/icons";
 
+export const metadata = { title: "Project status" };
+
 export const dynamic = "force-dynamic";
 
 export default async function StatusPage({ searchParams }: PageProps<"/status">) {
@@ -86,9 +88,30 @@ export default async function StatusPage({ searchParams }: PageProps<"/status">)
           </section>
         )}
 
-        {rows.length === 0 && (
-          <EmptyState title="No milestones match these filters">This donor may not fund that project.</EmptyState>
-        )}
+        {rows.length === 0 &&
+          (projectId || donorId ? (
+            <EmptyState
+              title="No milestones match these filters"
+              action={<Link href="/status" className="text-sm font-medium text-brand-strong underline underline-offset-4">Clear filters</Link>}
+            >
+              This donor may not fund that project, or the project has no milestones yet.
+            </EmptyState>
+          ) : (
+            <EmptyState
+              title={projects.length === 0 ? "No active projects yet" : "No milestones yet"}
+              action={
+                user.role === "PARTNERSHIPS" ? (
+                  <Link href="/partnerships/projects" className="text-sm font-medium text-brand-strong underline underline-offset-4">
+                    {projects.length === 0 ? "Set up a project" : "Open Projects"}
+                  </Link>
+                ) : undefined
+              }
+            >
+              {projects.length === 0
+                ? "Partnerships sets up projects; each project's Operations Manager then adds milestones and records progress. Statuses appear here as soon as they're recorded."
+                : "Each project's Operations Manager adds its milestones. Statuses appear here as soon as they're recorded."}
+            </EmptyState>
+          ))}
 
         {[...groups.values()].map((items) => {
           const p = items[0].project;

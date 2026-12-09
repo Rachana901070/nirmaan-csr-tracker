@@ -9,6 +9,8 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { IconActivity, IconBell, IconCalendar, IconClock, IconFileText } from "@/components/ui/icons";
 import type { AlertType } from "@/generated/prisma/enums";
 
+export const metadata = { title: "Alerts" };
+
 export const dynamic = "force-dynamic";
 
 const TYPE_LABELS: Record<AlertType, string> = {

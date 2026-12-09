@@ -12,6 +12,8 @@ import { UpdateForm } from "@/components/ops/update-form";
 import { config } from "@/lib/config";
 import { EvidenceGallery } from "@/components/evidence/evidence-gallery";
 
+export const metadata = { title: "Record progress" };
+
 export const dynamic = "force-dynamic";
 
 export default async function MilestoneUpdatePage({ params }: PageProps<"/ops/milestones/[id]">) {

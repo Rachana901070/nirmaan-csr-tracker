@@ -26,6 +26,8 @@ const TILE_ICON: Record<string, React.ReactNode> = {
 };
 const TILE_TONE: Record<string, TileTone> = { Total: "teal", Active: "green", Completed: "sky", Archived: "slate" };
 
+export const metadata = { title: "Projects" };
+
 export const dynamic = "force-dynamic";
 
 export default async function ProjectsSetupPage({ searchParams }: PageProps<"/partnerships/projects">) {
@@ -81,8 +83,8 @@ export default async function ProjectsSetupPage({ searchParams }: PageProps<"/pa
 
         <ProjectFilters params={view} donors={donors} opsManagers={opsManagers} />
 
-        <p className="text-sm text-slate-600" aria-live="polite">
-          {total === 0 ? "No projects match." : `Showing ${first}–${last} of ${total} project${total === 1 ? "" : "s"}${filtered ? " matching your filters" : ""}.`}
+        <p className={summary.total === 0 ? "sr-only" : "text-sm text-slate-600"} aria-live="polite">
+          {total === 0 ? (summary.total === 0 ? "No projects yet." : "No projects match.") : `Showing ${first}–${last} of ${total} project${total === 1 ? "" : "s"}${filtered ? " matching your filters" : ""}.`}
           {rows.length > 0 && <span className="text-slate-500"> Progress bars count completed milestones.</span>}
         </p>
 

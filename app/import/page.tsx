@@ -9,6 +9,8 @@ import { ImportForm } from "@/components/import/import-form";
 import { importKindFor } from "@/lib/import/import";
 import { TEMPLATES } from "@/lib/import/templates";
 
+export const metadata = { title: "Import from CSV" };
+
 export const dynamic = "force-dynamic";
 
 const BACK = {

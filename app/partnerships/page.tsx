@@ -13,6 +13,8 @@ import { NewDonorUpdateForm } from "@/components/donor-update/new-donor-update-f
 import { DoneNotice } from "@/components/removal/notice";
 import type { DonorUpdateStatus } from "@/generated/prisma/enums";
 
+export const metadata = { title: "Donor updates" };
+
 export const dynamic = "force-dynamic";
 
 const STATUS_LABEL: Record<DonorUpdateStatus, string> = { DRAFT: "Draft", REVIEWED: "Reviewed", APPROVED: "Approved", SENT: "Sent" };
@@ -96,7 +98,7 @@ export default async function PartnershipsHome({ searchParams }: PageProps<"/par
             <h2 id="all-updates" className="flex items-center gap-2 font-semibold">
               All donor updates ({updates.length})
             </h2>
-            {updates.length === 0 && <EmptyState title="No donor updates yet">Pick a donor and a period to build the first one.</EmptyState>}
+            {updates.length === 0 && <EmptyState title="No donor updates yet">{donors.length === 0 ? "Once a donor is linked to a project, pick it and a period to build the first update." : "Pick a donor and a period to build the first one."}</EmptyState>}
             <ul className="space-y-2">
               {updates.map((u) => (
                 <li key={u.id}>
@@ -130,6 +132,15 @@ export default async function PartnershipsHome({ searchParams }: PageProps<"/par
             <IconUsers size={18} className="text-brand" />
             Donors
           </h2>
+          {donors.length === 0 && (
+            <EmptyState
+              title="No donors yet"
+              icon={<IconUsers size={24} />}
+              action={<Link href="/partnerships/projects" className="text-sm font-medium text-brand-strong underline underline-offset-4">Go to Projects</Link>}
+            >
+              Add donors on the Projects page, then link each one to the projects it funds.
+            </EmptyState>
+          )}
           <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {donors.map((d) => (
               <li key={d.id} className="flex items-start gap-3 rounded-2xl border border-slate-200/70 bg-white p-3.5 text-sm shadow-card">

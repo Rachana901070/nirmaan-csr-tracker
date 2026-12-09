@@ -15,6 +15,8 @@ import { ReviewPanel } from "@/components/donor-update/review-panel";
 import { ConfirmAction } from "@/components/removal/confirm-action";
 import type { DonorUpdateStatus } from "@/generated/prisma/enums";
 
+export const metadata = { title: "Donor update" };
+
 export const dynamic = "force-dynamic";
 
 const STEPS: DonorUpdateStatus[] = ["DRAFT", "APPROVED", "SENT"];

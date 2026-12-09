@@ -1,6 +1,7 @@
 "use client";
 
 // "New donor update": pick a donor and a reporting period, then generate a template draft (T10).
+import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -85,7 +86,13 @@ export function NewDonorUpdateForm({ donors, today }: { donors: DonorOption[]; t
         </label>
       </div>
       {formError && <p role="alert" className="text-sm text-red-700">{formError}</p>}
-      <Button type="submit" className="w-full" disabled={busy}>
+      {donors.length === 0 && (
+        <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-700">
+          No donors yet. Add one with <strong>Add donor</strong> on the{" "}
+          <Link href="/partnerships/projects" className="font-medium text-brand-strong underline underline-offset-4">Projects</Link> page first.
+        </p>
+      )}
+      <Button type="submit" className="w-full" disabled={busy || donors.length === 0}>
         {busy ? "Creating draft…" : "Create draft from the record"}
       </Button>
       <p className="text-xs text-muted-foreground">

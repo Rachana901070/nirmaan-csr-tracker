@@ -3,11 +3,23 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { requirePageUser } from "@/lib/access";
+import { getCurrentUser, requirePageUser } from "@/lib/access";
 import { formatDate, formatDateTime } from "@/lib/freshness";
 import { toPlainText } from "@/lib/donor-update/plain-text";
 import { DonorUpdateBody } from "@/components/donor-update/donor-update-body";
 import { CopyButton, PrintButton } from "@/components/donor-update/copy-button";
+
+// The tab title becomes the file name when someone saves the page as a PDF, so it names the donor and period (Task 19f).
+// Only Partnerships may see donor names, so the lookup checks the role first.
+export async function generateMetadata({ params }: PageProps<"/donor-updates/[id]/print">) {
+  const fallback = { title: "Donor update" };
+  const user = await getCurrentUser().catch(() => null);
+  if (user?.role !== "PARTNERSHIPS") return fallback;
+  const { id } = await params;
+  const du = await db.donorUpdate.findUnique({ where: { id }, select: { periodStart: true, periodEnd: true, donor: { select: { name: true } } } });
+  if (!du) return fallback;
+  return { title: { absolute: `${du.donor.name} update, ${formatDate(du.periodStart)} to ${formatDate(du.periodEnd)}` } };
+}
 
 export const dynamic = "force-dynamic";
 

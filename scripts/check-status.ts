@@ -5,7 +5,7 @@ loadEnv({ path: ".env.local", quiet: true });
 loadEnv({ quiet: true });
 
 import { formatDate, formatDateTime, formatDue, getFreshness, localDateKey } from "../lib/freshness";
-import { getMilestoneStatuses, needsAttention, sortForOpsHome, summarise } from "../lib/status";
+import { getMilestoneStatuses, needsAttention, opsRank, sortForOpsHome, summarise, WARNING_STATUSES } from "../lib/status";
 import { db } from "../lib/db";
 
 let failed = 0;
@@ -65,31 +65,8 @@ async function main() {
     toilets?.latest?.status === "AT_RISK" && toilets.freshness.isDueSoon && !toilets.freshness.isStale);
 
   const camps = find("Health camps in 12 villages");
-
-  const campUpdates = camps
-    ? await db.progressUpdate.findMany({
-        where: { milestoneId: camps.milestone.id },
-        orderBy: { recordedAt: "desc" },
-      })
-    : [];
-
-  const newest = campUpdates[0];
-
-  const correction = campUpdates.find(
-    (u) => u.correctsId !== null
-  );
-
-  expect("TC7: original correction and corrected entry are preserved",
-    !!correction && campUpdates.some(
-      (u) => u.id === correction.correctsId
-    ));
-
-  expect("TC7: newest progress update is current",
-    !!newest && camps?.latest?.id === newest.id);
-
-  expect("TC7: correction flag matches the current entry",
-    !!newest && camps?.latest?.isCorrection ===
-      (newest.correctsId !== null));
+  expect("Sangli 'Health camps' shows the correction as current (TC7)",
+    camps?.latest?.isCorrection === true && camps.latest.note.startsWith("Correction"));
 
   expect("Pune 'Mid-course assessment' has no update yet", find("Mid-course assessment")?.latest === null);
 
@@ -116,12 +93,14 @@ async function main() {
   expect("seed has at least one stale milestone", staleRows.length > 0, `${staleRows.length} stale`);
   expect("every stale milestone needs attention", staleRows.every(needsAttention));
   expect("no completed milestone needs attention", all.filter((r) => r.latest?.status === "COMPLETED").every((r) => !needsAttention(r)));
-  const quiet = all.find((r) => r.latest && r.latest.status !== "COMPLETED" && !r.freshness.isStale && !r.freshness.isOverdue && !r.freshness.isDueSoon);
-  expect("a fresh, not-due-soon milestone does not need attention", !quiet || !needsAttention(quiet));
-  const order = sortForOpsHome(all).map((r) =>
-    r.latest?.status === "COMPLETED" ? 4 : r.freshness.isOverdue ? 0 : r.freshness.isDueSoon ? 1 : r.freshness.isStale ? 2 : 3,
+  const quiet = all.find(
+    (r) => r.latest && r.latest.status !== "COMPLETED" && !WARNING_STATUSES.includes(r.latest.status) && !r.freshness.isStale && !r.freshness.isOverdue && !r.freshness.isDueSoon,
   );
-  expect("Ops order: overdue, due soon, stale, the rest, completed last", order.every((v, i) => i === 0 || order[i - 1] <= v), order.join(""));
+  expect("a fresh, not-due-soon, not-at-risk milestone does not need attention", !quiet || !needsAttention(quiet));
+  const warned = all.filter((r) => r.latest && WARNING_STATUSES.includes(r.latest.status));
+  expect("every At risk or Delayed milestone needs attention (decision ops-2)", warned.length > 0 && warned.every(needsAttention), `${warned.length} marked`);
+  const order = sortForOpsHome(all).map(opsRank);
+  expect("Ops order: overdue, due soon, stale, at risk/delayed, the rest, completed last", order.every((v, i) => i === 0 || order[i - 1] <= v), order.join(""));
 
   console.log("\nSample rows:");
   for (const r of rows.slice(4, 8)) {

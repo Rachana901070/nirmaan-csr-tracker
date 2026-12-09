@@ -8,8 +8,11 @@ import { config } from "@/lib/config";
 import { AppShell } from "@/components/shell/app-shell";
 import { PageHeader } from "@/components/ui/page-header";
 import { Notice } from "@/components/ui/notice";
+import { EmptyState } from "@/components/ui/empty-state";
 import { HealthBar, KpiTile, ProjectHealthList, WeeklyActivity } from "@/components/dashboard/dashboard-parts";
 import { IconActivity, IconCalendar, IconCheckCircle, IconClock, IconGauge, IconPercent } from "@/components/ui/icons";
+
+export const metadata = { title: "Dashboard" };
 
 export const dynamic = "force-dynamic";
 
@@ -28,8 +31,30 @@ export default async function DashboardPage() {
         <PageHeader
           icon={<IconGauge size={22} />}
           title="Dashboard"
-          description={`How the ${c.projects.length} active projects are doing, calculated from what Operations Managers recorded. Changes compare with ${TREND_DAYS} days ago.`}
+          description={
+            c.projects.length === 0
+              ? "How active projects are doing, calculated from what Operations Managers record."
+              : `How the ${c.projects.length} active project${c.projects.length === 1 ? " is" : "s are"} doing, calculated from what Operations Managers recorded. Changes compare with ${TREND_DAYS} days ago.`
+          }
         />
+
+        {c.total === 0 ? (
+          <EmptyState
+            icon={<IconGauge size={24} />}
+            title={c.projects.length === 0 ? "No active projects yet" : "No milestones yet"}
+            action={
+              user.role === "PARTNERSHIPS" ? (
+                <Link href="/partnerships/projects" className="text-sm font-medium text-brand-strong underline underline-offset-4">
+                  {c.projects.length === 0 ? "Set up a project" : "Open Projects"}
+                </Link>
+              ) : undefined
+            }
+          >
+            The figures appear once projects have milestones. Partnerships sets up projects, and each project&apos;s Operations Manager adds its
+            milestones and records progress.
+          </EmptyState>
+        ) : (
+        <>
 
         <Notice tone="info" title="Project health uses a provisional rule">
           Worst milestone wins: off track if any milestone is delayed or overdue; needs attention if any is at risk or has had no update in{" "}
@@ -98,6 +123,8 @@ export default async function DashboardPage() {
         <p className="text-xs text-slate-500">
           Active projects only. Figures are recalculated each time you open this page; corrections count from the moment they were saved.
         </p>
+        </>
+        )}
       </div>
     </AppShell>
   );

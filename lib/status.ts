@@ -103,18 +103,32 @@ export async function getMilestoneStatuses(
   });
 }
 
-/** Ops home order (Frontend plan: "due and overdue at the top"): overdue, then due soonest; completed last. */
-/** Ops home "Needs attention": overdue, stale (T16) or due soon. Completed milestones never need attention. */
+/**
+ * Statuses an Operations Manager recorded as a warning. Decision ops-2 (My milestones redesign): these count as
+ * "Needs attention" whatever the due date. To go back to the date-only rule, make this list empty.
+ */
+export const WARNING_STATUSES: readonly MilestoneStatus[] = ["AT_RISK", "DELAYED"];
+
+const hasWarning = (r: MilestoneStatusRow) => !!r.latest && WARNING_STATUSES.includes(r.latest.status);
+
+/** Ops home "Needs attention": overdue, stale (T16), due soon, or marked At risk / Delayed. Completed never needs attention. */
 export function needsAttention(r: MilestoneStatusRow): boolean {
-  return r.latest?.status !== "COMPLETED" && (r.freshness.isOverdue || r.freshness.isStale || r.freshness.isDueSoon);
+  return r.latest?.status !== "COMPLETED" && (r.freshness.isOverdue || r.freshness.isStale || r.freshness.isDueSoon || hasWarning(r));
 }
 
+/** Rank used by sortForOpsHome: overdue, due soon, stale, At risk / Delayed, the rest, completed last. */
+export function opsRank(r: MilestoneStatusRow): number {
+  if (r.latest?.status === "COMPLETED") return 5;
+  if (r.freshness.isOverdue) return 0;
+  if (r.freshness.isDueSoon) return 1;
+  if (r.freshness.isStale) return 2;
+  return hasWarning(r) ? 3 : 4;
+}
+
+/** Ops home order (Frontend plan: "due and overdue at the top"): by rank, then soonest due, then plan order. */
 export function sortForOpsHome(rows: MilestoneStatusRow[]): MilestoneStatusRow[] {
-  // Overdue first, then due soon, then stale, then the rest; by due date within each; completed last.
-  const rank = (r: MilestoneStatusRow) =>
-    r.latest?.status === "COMPLETED" ? 4 : r.freshness.isOverdue ? 0 : r.freshness.isDueSoon ? 1 : r.freshness.isStale ? 2 : 3;
   return [...rows].sort(
-    (a, b) => rank(a) - rank(b) || a.freshness.dueInDays - b.freshness.dueInDays || a.milestone.sortOrder - b.milestone.sortOrder,
+    (a, b) => opsRank(a) - opsRank(b) || a.freshness.dueInDays - b.freshness.dueInDays || a.milestone.sortOrder - b.milestone.sortOrder,
   );
 }
 

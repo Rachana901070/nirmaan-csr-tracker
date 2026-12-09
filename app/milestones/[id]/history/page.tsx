@@ -12,6 +12,8 @@ import { StatusBadge } from "@/components/status-badge";
 import { EvidenceGallery } from "@/components/evidence/evidence-gallery";
 import { canViewEvidence } from "@/lib/evidence/evidence";
 
+export const metadata = { title: "Milestone history" };
+
 export const dynamic = "force-dynamic";
 
 export default async function MilestoneHistoryPage({ params }: PageProps<"/milestones/[id]/history">) {

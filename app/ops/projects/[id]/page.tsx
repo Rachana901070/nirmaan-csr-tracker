@@ -11,6 +11,8 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { MilestoneForm } from "@/components/setup/milestone-form";
 import { ConfirmAction } from "@/components/removal/confirm-action";
 
+export const metadata = { title: "Project milestones" };
+
 export const dynamic = "force-dynamic";
 
 export default async function OpsProjectMilestones({ params }: PageProps<"/ops/projects/[id]">) {
