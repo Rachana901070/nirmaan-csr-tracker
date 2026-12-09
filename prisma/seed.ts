@@ -1,5 +1,4 @@
-
- // Demo seed and reset (plan T3, edge case E21).
+// Demo seed and reset (plan T3, edge case E21).
 // Run with: npm run db:seed. It DELETES all rows and loads the demo data again,
 // so it doubles as the reset before each rehearsal.
 //
@@ -14,6 +13,7 @@ import { config } from "dotenv";
 config({ path: ".env.local", quiet: true });
 config({ quiet: true });
 
+import { hashPassword } from "better-auth/crypto";
 import { db } from "../lib/db";
 import type { MilestoneStatus } from "../generated/prisma/client";
 
@@ -52,12 +52,12 @@ type ProjectSeed = {
 };
 
 const users = {
-  ops1: { name: "Ananya Rao (demo)", role: "OPERATIONS_MANAGER" },
-  ops2: { name: "Vikram Iyer (demo)", role: "OPERATIONS_MANAGER" },
-  ops3: { name: "Farah Sheikh (demo)", role: "OPERATIONS_MANAGER" },
-  pa1: { name: "Meera Kulkarni (demo)", role: "PARTNERSHIPS" },
-  pa2: { name: "Rohan Das (demo)", role: "PARTNERSHIPS" },
-  viewer: { name: "Leadership viewer (demo)", role: "VIEWER" },
+  ops1: { name: "Ananya Rao (demo)", email: "ananya.rao@demo.example.com", role: "OPERATIONS_MANAGER" },
+  ops2: { name: "Vikram Iyer (demo)", email: "vikram.iyer@demo.example.com", role: "OPERATIONS_MANAGER" },
+  ops3: { name: "Farah Sheikh (demo)", email: "farah.sheikh@demo.example.com", role: "OPERATIONS_MANAGER" },
+  pa1: { name: "Meera Kulkarni (demo)", email: "meera.kulkarni@demo.example.com", role: "PARTNERSHIPS" },
+  pa2: { name: "Rohan Das (demo)", email: "rohan.das@demo.example.com", role: "PARTNERSHIPS" },
+  viewer: { name: "Leadership viewer (demo)", email: "leadership.viewer@demo.example.com", role: "VIEWER" },
 } as const;
 
 const donors = {
@@ -212,17 +212,33 @@ async function reset() {
   await db.projectDonor.deleteMany();
   await db.project.deleteMany();
   await db.donor.deleteMany();
-  await db.user.deleteMany();
+  await db.user.deleteMany(); // also removes their sign-in accounts and sessions (cascade)
+  await db.verification.deleteMany();
+  await db.rateLimit.deleteMany();
 }
 
 async function main() {
+  // P4: this script deletes every row. It only runs against a demo database.
+  if (process.env.DEMO_MODE !== "true") {
+    console.error("Refusing to seed: DEMO_MODE is not \"true\". The seed deletes all data, so it only runs on the demo database.");
+    process.exit(1);
+  }
+  const demoPassword = process.env.DEMO_USER_PASSWORD ?? "";
+  if (demoPassword.length < 12) {
+    console.error("Set DEMO_USER_PASSWORD (12+ characters) first. Demo people sign in with it; the one-tap demo login uses it too.");
+    process.exit(1);
+  }
+  const passwordHash = await hashPassword(demoPassword);
   const host = (process.env.DATABASE_URL ?? "").split("@")[1]?.split("/")[0] ?? "unknown host";
   console.log(`Seeding ${host} ...`);
   await reset();
 
   const userIds: Record<string, string> = {};
   for (const [key, u] of Object.entries(users)) {
-    userIds[key] = (await db.user.create({ data: u })).id;
+    const user = await db.user.create({ data: { ...u, emailVerified: true } });
+    userIds[key] = user.id;
+    // Better Auth's email + password account: the password is stored only as a hash.
+    await db.account.create({ data: { userId: user.id, accountId: user.id, providerId: "credential", password: passwordHash } });
   }
 
   const donorIds: Record<string, string> = {};
@@ -244,6 +260,8 @@ async function main() {
         startDate: dateIn(p.startInDays),
         endDate: dateIn(p.endInDays),
         operationsManagerId: userIds[p.opsKey],
+        createdAt: dateIn(Math.min(p.startInDays, 0)), // set up when the project started, so 30-day trends (19d) have a past
+
         donors: {
           create: p.donors.map((d) => ({
             donorId: donorIds[d.key],
@@ -259,7 +277,7 @@ async function main() {
 
     for (const [i, m] of p.milestones.entries()) {
       const milestone = await db.milestone.create({
-        data: { projectId: project.id, title: m.title, sortOrder: i + 1, plannedDueDate: dateIn(m.dueInDays) },
+        data: { projectId: project.id, title: m.title, sortOrder: i + 1, plannedDueDate: dateIn(m.dueInDays), createdAt: dateIn(Math.min(p.startInDays, 0)) },
       });
       milestoneCount++;
       for (const u of m.updates) {

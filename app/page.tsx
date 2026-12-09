@@ -1,12 +1,21 @@
-// Role picker (D5): anyone can enter as any seeded person. Stated openly as demo-only.
+// Start page (Task 19b, P3). Demo mode: the demo picker, where each tap signs in as a seeded person.
+// Production: straight to sign-in, or to your home if you're already signed in.
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/access";
+import Link from "next/link";
+import { redirect } from "next/navigation";
 import { RolePicker } from "@/components/role-picker";
+import { isDemoMode } from "@/lib/demo-mode";
+import { ROLE_HOME } from "@/lib/roles";
 import { LeafMark, SidebarWaves } from "@/components/ui/decor";
 
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
+  if (!isDemoMode()) {
+    const user = await getCurrentUser();
+    redirect(user ? ROLE_HOME[user.role] : "/sign-in");
+  }
   const [users, current] = await Promise.all([
     db.user.findMany({
       orderBy: { name: "asc" },
@@ -46,7 +55,7 @@ export default async function Home() {
         <div className="space-y-2 text-white">
           <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Who are you today?</h1>
           <p className="max-w-2xl text-sm text-teal-50/90">
-            Demo build with fictional data. Pick a person to see the portal as their role. Real sign-in replaces this screen.
+            Demo build with fictional data. Pick a person to sign in as them and see the portal as their role.
           </p>
         </div>
         {pickerUsers.length === 0 ? (
@@ -56,6 +65,10 @@ export default async function Home() {
         ) : (
           <RolePicker users={pickerUsers} currentUserId={current?.id} />
         )}
+        <p className="text-sm text-slate-600">
+          Have a staff account?{" "}
+          <Link href="/sign-in" className="font-medium text-brand-strong underline underline-offset-4">Sign in with email</Link>
+        </p>
         <p className="text-xs text-muted-foreground">Build {process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "local"}</p>
       </div>
     </main>

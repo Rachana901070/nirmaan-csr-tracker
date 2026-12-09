@@ -22,12 +22,16 @@
     "check:import": "tsx scripts/check-import.ts",
     "check:removal": "tsx scripts/check-removal.ts",
     "check:projects-list": "tsx scripts/check-projects-list.ts",
-    "check:progress": "tsx scripts/check-progress.ts"
+    "check:progress": "tsx scripts/check-progress.ts",
+    "user:create": "tsx scripts/create-user.ts",
+    "check:auth": "tsx scripts/check-auth.ts",
+    "check:dashboard": "tsx scripts/check-dashboard.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
+    "better-auth": "^1.7.30",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.4.0",
     "dotenv": "^18.0.10",

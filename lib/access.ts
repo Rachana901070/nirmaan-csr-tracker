@@ -1,10 +1,13 @@
 // THE one place for "who is this and what may they do" (A10).
-// Demo only (D5): the user is picked on the role picker and kept in a cookie.
-// Real sign-in later replaces getCurrentUser() and nothing else.
+// Task 19b: the user comes from a real Better Auth session (signed, httpOnly cookie checked against the
+// database on every request). Demo logins create the same kind of session, so there is one path for both.
+// Only getCurrentUser() changed; every role and project check below is as before.
 import "server-only";
-import { cookies } from "next/headers";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { cache } from "react";
 import { db } from "@/lib/db";
+import { auth } from "@/lib/auth";
 import type { Role, User } from "@/generated/prisma/client";
 import { ROLE_HOME } from "@/lib/roles";
 import { ValidationError } from "@/lib/validation";
@@ -12,21 +15,19 @@ import { AccessError, ConflictError } from "@/lib/errors";
 
 export { AccessError, ConflictError };
 
-export const DEMO_USER_COOKIE = "nirmaan_demo_user";
-
 export type CurrentUser = Pick<User, "id" | "name" | "role">;
 
-/** The demo user from the cookie, or null if none is picked (or the seed was reset). */
-export async function getCurrentUser(): Promise<CurrentUser | null> {
-  const id = (await cookies()).get(DEMO_USER_COOKIE)?.value;
-  if (!id) return null;
-  return db.user.findUnique({ where: { id }, select: { id: true, name: true, role: true } });
-}
+/** The signed-in person, or null. Role and name are read fresh from our User table, never from the cookie. */
+export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session) return null;
+  return db.user.findUnique({ where: { id: session.user.id }, select: { id: true, name: true, role: true } });
+});
 
 /** For API routes: the current user, who must have one of the given roles (any role if none given). */
 export async function requireUser(...roles: Role[]): Promise<CurrentUser> {
   const user = await getCurrentUser();
-  if (!user) throw new AccessError(401, "Pick a role first.");
+  if (!user) throw new AccessError(401, "Please sign in.");
   if (roles.length > 0 && !roles.includes(user.role)) {
     throw new AccessError(403, "Your role can't do this.");
   }
@@ -58,7 +59,7 @@ export function canSeeDonorContact(user: CurrentUser): boolean {
   return user.role === "PARTNERSHIPS";
 }
 
-/** For pages: send people without the right role back to the role picker (or their own home). */
+/** For pages: send signed-out people to the start page (sign-in, or the demo picker) and others to their own home. */
 export async function requirePageUser(...roles: Role[]): Promise<CurrentUser> {
   const user = await getCurrentUser();
   if (!user) redirect("/");

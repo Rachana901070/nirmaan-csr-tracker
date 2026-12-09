@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { activeHref, type NavIcon, type NavItem } from "@/components/shell/nav-config";
-import { IconActivity, IconBell, IconFileText, IconFolder, IconListChecks, IconUpload } from "@/components/ui/icons";
+import { IconActivity, IconBell, IconFileText, IconFolder, IconListChecks, IconUpload, IconGauge } from "@/components/ui/icons";
 
 const ICONS: Record<NavIcon, (p: { size?: number }) => React.ReactNode> = {
+  dashboard: IconGauge,
   work: IconListChecks,
   status: IconActivity,
   projects: IconFolder,

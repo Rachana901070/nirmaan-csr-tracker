@@ -3,7 +3,7 @@
 // No server code here, so client components can import it.
 import type { Role } from "@/generated/prisma/enums";
 
-export type NavIcon = "work" | "status" | "projects" | "donorUpdates" | "import" | "alerts";
+export type NavIcon = "dashboard" | "work" | "status" | "projects" | "donorUpdates" | "import" | "alerts";
 export type NavItem = { href: string; label: string; icon: NavIcon };
 
 export const NAV_BY_ROLE: Record<Role, NavItem[]> = {
@@ -13,11 +13,15 @@ export const NAV_BY_ROLE: Record<Role, NavItem[]> = {
   ],
   PARTNERSHIPS: [
     { href: "/status", label: "Project status", icon: "status" },
+    { href: "/dashboard", label: "Dashboard", icon: "dashboard" },
     { href: "/partnerships/projects", label: "Projects", icon: "projects" },
     { href: "/partnerships", label: "Donor updates", icon: "donorUpdates" },
     { href: "/import", label: "Import", icon: "import" },
   ],
-  VIEWER: [{ href: "/status", label: "Project status", icon: "status" }],
+  VIEWER: [
+    { href: "/dashboard", label: "Dashboard", icon: "dashboard" },
+    { href: "/status", label: "Project status", icon: "status" },
+  ],
 };
 
 /** Alerts are for the two working teams; Leadership is read-only and gets none (T17). */

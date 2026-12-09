@@ -8,7 +8,8 @@ import { syncDueAlerts, unreadAlertCount } from "@/lib/alerts";
 import { NAV_BY_ROLE, displayName, roleHasAlerts } from "@/components/shell/nav-config";
 import { NavLinks } from "@/components/shell/nav-links";
 import { MobileNav } from "@/components/shell/mobile-nav";
-import { IconUsers } from "@/components/ui/icons";
+import { SignOutButton } from "@/components/shell/sign-out-button";
+import { isDemoMode } from "@/lib/demo-mode";
 import { LeafMark, SidebarWaves } from "@/components/ui/decor";
 
 /** Short enough to fit under the brand name without being cut off. */
@@ -46,6 +47,7 @@ export async function AppShell({
   }
 
   const name = displayName(user.name);
+  const demo = isDemoMode();
   const homeHref = items[0]?.href ?? "/";
   const brand = (tone: "dark" | "light") => (
     <Link href={homeHref} className="flex min-w-0 items-center gap-2.5 rounded-lg">
@@ -77,18 +79,12 @@ export async function AppShell({
           <p className={`truncate text-xs ${tone === "dark" ? "text-teal-100/75" : "text-muted-foreground"}`}>{ROLE_LABELS[user.role]}</p>
         </div>
       </div>
-      <span className="inline-block whitespace-nowrap rounded-md bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-900">
-        Demo · fictional data
-      </span>
-      <Link
-        href="/"
-        className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2 text-sm font-medium transition-colors ${
-          tone === "dark" ? "border-white/25 text-white hover:bg-white/10" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
-        }`}
-      >
-        <IconUsers size={16} />
-        Switch person
-      </Link>
+      {demo && (
+        <span className="inline-block whitespace-nowrap rounded-md bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-900">
+          Demo · fictional data
+        </span>
+      )}
+      <SignOutButton demo={demo} tone={tone} />
     </div>
   );
 

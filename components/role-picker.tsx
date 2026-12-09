@@ -1,5 +1,5 @@
 "use client";
-// Role picker (D5, restyled in 19a.2): one card per team, with its people. Demo only; Task 19b replaces it.
+// Role picker (D5, restyled in 19a.2): one card per team, with its people. Shown only in demo mode (Task 19b): each tap signs in as that person with a real session.
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -20,17 +20,17 @@ export function RolePicker({ users, currentUserId }: { users: PickerUser[]; curr
     setPendingId(userId);
     setError(null);
     try {
-      const res = await fetch("/api/role", {
+      const res = await fetch("/api/demo-login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ userId }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Could not switch role.");
+      if (!res.ok) throw new Error(data.error ?? "Could not sign in.");
       router.push(data.home);
       router.refresh();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not switch role.");
+      setError(e instanceof Error ? e.message : "Could not sign in.");
       setPendingId(null);
     }
   }

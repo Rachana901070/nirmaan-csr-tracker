@@ -53,16 +53,16 @@ enum AlertType {
 }
 
 enum AiFeature {
-  DONOR_NARRATIVE
-  SUGGEST_UPDATE
+  DONOR_NARRATIVE // AI1
+  SUGGEST_UPDATE // AI2 (stretch)
 }
 
 enum AiRunStatus {
   SUCCESS
-  FAILED_CHECKS
+  FAILED_CHECKS // output rejected by the checks, template used instead
   TIMEOUT
   ERROR
-  DISABLED
+  DISABLED // AI switch off, template used
 }
 
 // TC22: what the person did with an AI draft.
@@ -71,13 +71,22 @@ enum AiOutcome {
   EDITED // used, then the wording was changed before approval
   DISCARDED // closed without using it
 }
+
 // ---------- People ----------
 
 model User {
-  id        String   @id @default(cuid())
-  name      String
-  role      Role
-  createdAt DateTime @default(now())
+  id            String   @id @default(cuid())
+  name          String
+  role          Role
+  // Sign-in (Task 19b, Better Auth). Email is the login; nobody can sign up on their own.
+  email         String   @unique
+  emailVerified Boolean  @default(false)
+  image         String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @default(now()) @updatedAt
+
+  sessions Session[]
+  accounts Account[]
 
   managedProjects      Project[]        @relation("ProjectOperationsManager")
   progressUpdates      ProgressUpdate[]
@@ -86,6 +95,61 @@ model User {
   auditLogs            AuditLog[]
   alerts               Alert[]
   aiRuns               AiRun[]
+}
+
+// ---------- Sign-in (Task 19b, Better Auth core tables) ----------
+
+model Session {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+}
+
+/// One row per way of signing in. For email + password: providerId "credential" and the password HASH (never the password).
+model Account {
+  id                    String    @id @default(cuid())
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  password              String?
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+}
+
+model Verification {
+  id         String   @id @default(cuid())
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+}
+
+/// Sign-in attempt counters, kept in the database so every serverless instance shares them.
+model RateLimit {
+  id          String @id @default(cuid())
+  key         String @unique
+  count       Int
+  lastRequest BigInt
 }
 
 // ---------- Setup data (owned by Partnerships, A14) ----------
@@ -113,7 +177,7 @@ model Donor {
   id            String   @id @default(cuid())
   name          String
   contactPerson String
-  contactEmail  String
+  contactEmail  String // Partnerships only; never sent to the AI (Step 9 safeguard)
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
@@ -121,6 +185,7 @@ model Donor {
   donorUpdates DonorUpdate[]
 }
 
+// Many-to-many project <-> donor (A4), with the reporting commitment
 model ProjectDonor {
   id                 String             @id @default(cuid())
   projectId          String
@@ -153,18 +218,20 @@ model Milestone {
   @@index([projectId, sortOrder])
 }
 
+// Append-only (S1): never updated or deleted. Current status = latest row per milestone.
 model ProgressUpdate {
   id                     String          @id @default(cuid())
   milestoneId            String
   status                 MilestoneStatus
   note                   String
-  activitiesDone         String?
-  expectedCompletionDate DateTime?       @db.Date
+  activitiesDone         String? // M3: activities as a field on the update
+  expectedCompletionDate DateTime?       @db.Date // required when DELAYED (checked by Zod in Task 5)
   recordedById           String
-  recordedAt             DateTime        @default(now())
-  requestId              String          @unique
-  aiAssisted             Boolean         @default(false)
+  recordedAt             DateTime        @default(now()) // set by the server, never by the user
+  requestId              String          @unique // Step 9: ignores double taps and retries
+  aiAssisted             Boolean         @default(false) // AI2 suggestion accepted
 
+  // A correction is a new entry pointing to the one it corrects
   correctsId       String?
   corrects         ProgressUpdate?  @relation("Correction", fields: [correctsId], references: [id])
   correctedBy      ProgressUpdate[] @relation("Correction")
@@ -175,14 +242,15 @@ model ProgressUpdate {
   usedIn     DonorUpdateSource[]
   evidence   Evidence[]
 
-  @@index([milestoneId, recordedAt(sort: Desc)])
+  @@index([milestoneId, recordedAt(sort: Desc)]) // latest-status query
 }
 
+// Should-have (S-5)
 model Evidence {
   id               String   @id @default(cuid())
   progressUpdateId String
   fileUrl          String
-  caption          String
+  caption          String // must not name individuals (A9)
   uploadedAt       DateTime @default(now())
 
   progressUpdate ProgressUpdate @relation(fields: [progressUpdateId], references: [id], onDelete: Cascade)
@@ -199,8 +267,8 @@ model DonorUpdate {
   title       String
   body        String
   aiDrafted   Boolean           @default(false)
-  version     Int               @default(1)
-  generatedAt DateTime          @default(now())
+  version     Int               @default(1) // Step 9: refuse saves from a stale screen
+  generatedAt DateTime          @default(now()) // for the "newer updates since this draft" notice
 
   createdById  String
   createdBy    User      @relation("DonorUpdateCreatedBy", fields: [createdById], references: [id])
@@ -208,7 +276,7 @@ model DonorUpdate {
   approvedById String?
   approvedBy   User?     @relation("DonorUpdateApprovedBy", fields: [approvedById], references: [id])
   approvedAt   DateTime?
-  sentAt       DateTime?
+  sentAt       DateTime? // A2: export or copy, then mark as sent
   sentTo       String?
 
   createdAt DateTime @default(now())
@@ -221,6 +289,7 @@ model DonorUpdate {
   @@index([donorId, createdAt(sort: Desc)])
 }
 
+// Which progress entries a donor update was built from (traceability)
 model DonorUpdateSource {
   donorUpdateId    String
   progressUpdateId String
@@ -234,13 +303,14 @@ model DonorUpdateSource {
 
 // ---------- System records ----------
 
+// Written by the API in the same transaction as each change (T12). No screen needed.
 model AuditLog {
   id         String   @id @default(cuid())
   actorId    String?
   actor      User?    @relation(fields: [actorId], references: [id])
-  entityType String
+  entityType String // e.g. "Project", "Milestone", "ProjectDonor", "DonorUpdate"
   entityId   String
-  action     String
+  action     String // e.g. "create", "update", "approve", "mark_sent"
   before     Json?
   after      Json?
   createdAt  DateTime @default(now())
@@ -248,6 +318,7 @@ model AuditLog {
   @@index([entityType, entityId, createdAt])
 }
 
+// Should-have (S-2)
 model Alert {
   id         String    @id @default(cuid())
   userId     String
@@ -265,6 +336,7 @@ model Alert {
   @@index([userId, readAt])
 }
 
+// Every AI call is logged, including fallbacks (Step 5)
 model AiRun {
   id            String       @id @default(cuid())
   feature       AiFeature
